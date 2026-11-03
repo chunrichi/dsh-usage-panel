@@ -1,4 +1,4 @@
-# 用量看板 bundle · 冻结契约（v2）
+# 用量看板 bundle · 冻结契约（v3）
 
 包名 `dsh-usage-panel`（本地 bundle，无运行时依赖）。插件的两个半边：
 
@@ -27,7 +27,7 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
   两者必须同时给出且合法。
 - 启动预热：`apply` 后延迟约 4s 在后台跑一次聚合（不阻塞启动、失败静默），这样用户第一次点开看板时基本命中缓存。定时器必须在 `ctx.effect` 里清理。
 
-## 2. 快照 JSON（version = 2）
+## 2. 快照 JSON（version = 3）
 
 所有数值都是有限非负数：计数器与样本数为**非负整数**，`decodeMs` 为四舍五入后的非负整数，
 `cacheHitRate` / `share` 为 0..1，`tokensPerSecond` / `tps` / `ttftMs` 为中位数或加权比值（允许小数）。
@@ -36,7 +36,7 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
 ```json
 {
   "ok": true,
-  "version": 2,
+  "version": 3,
   "generatedAt": 1792850000000,
   "timezoneOffsetSeconds": 28800,
   "scan": {
@@ -89,6 +89,10 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
         "tokens": 30220, "input": 1800, "output": 6420, "cacheRead": 21000, "cacheWrite": 1000,
         "calls": 34, "tokensPerSecond": 21.7,
         "reasoning": 2100, "decodeTokens": 6360, "decodeMs": 293000, "samples": 29,
+        "models": [
+          { "model": "deepseek-v4.1-flash", "tokens": 28100, "calls": 30 },
+          { "model": "deepseek-v4.1-pro", "tokens": 2120, "calls": 4 }
+        ],
         "providers": [ { "provider": "opencode-go", "tps": 0, "ttftMs": 0, "speedSamples": 0, "ttftSamples": 0, "samples": 0 } ]
       }
     ]
@@ -125,6 +129,11 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
   - 小时用量桶（v2 新增）：`tokens / input / output / cacheRead / cacheWrite / reasoning / calls / tokensPerSecond / decodeTokens / decodeMs / samples`，
     口径与该小时内读数的聚合完全一致（`tokensPerSecond = ΣdecodeTokens / (ΣdecodeMs/1000)`，`samples` 为有有效解码窗口的读数数，
     即 `speedSamples`）。小时行的 provider 行与当日 provider 行同形状。
+  - 小时模型表（v3 新增，增量字段）：`models`：`[{ model, tokens, calls }]`，只含该小时 `tokens > 0` 的模型，
+    按 `tokens` 降序、模型名升序（与 `daily[].models` 共用同一排序器）；`tokens` 为该小时内该模型每次读数
+    `i + o + cr + cw` 的合计（逐模型求和恒等于该小时行 `tokens`），`calls` 为该小时内该模型的读数条数
+    （含零 token 读数）；只有零 token 读数的小时行 `models` 为 `[]`。该字段向后兼容：旧版 Host 不返回，
+    Client 需容忍缺失（单日视图降级为单色柱）。
 - `scan.cold` 表示本次请求是否真的重扫了日志；`scan.rescanned` 是重读的会话数；`scan.failed` / `skipped` / `retryAt` 见 §6。
 
 ## 3. `/performance` 路由（日 / 区间两模式）
@@ -139,7 +148,7 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
 ```json
 {
   "ok": true,
-  "version": 2,
+  "version": 3,
   "generatedAt": 1792850000000,
   "date": "2026-10-21",
   "tookMs": 6,
@@ -152,6 +161,10 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
         "tokens": 30220, "input": 1800, "output": 6420, "cacheRead": 21000, "cacheWrite": 1000,
         "calls": 34, "tokensPerSecond": 21.7,
         "reasoning": 2100, "decodeTokens": 6360, "decodeMs": 293000, "samples": 29,
+        "models": [
+          { "model": "deepseek-v4.1-flash", "tokens": 28100, "calls": 30 },
+          { "model": "deepseek-v4.1-pro", "tokens": 2120, "calls": 4 }
+        ],
         "providers": [ { "provider": "opencode-go", "tps": 21.7, "ttftMs": 480, "speedSamples": 29, "ttftSamples": 30, "samples": 30 } ]
       }
     ]
@@ -159,7 +172,7 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
 }
 ```
 
-- `hours[]` 带 §2 的全部小时用量桶字段；Client 的单日 24 小时图直接用它。
+- `hours[]` 带 §2 的全部小时用量桶字段与 v3 `models` 小时模型表；Client 的单日 24 小时图直接用它。
 - 非法日期 → 400 `invalid-date`（保持 v1 错误码，向后兼容）。
 
 ### 3.2 区间模式（v2 新增）
@@ -169,7 +182,7 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
 ```json
 {
   "ok": true,
-  "version": 2,
+  "version": 3,
   "generatedAt": 1792850000000,
   "tookMs": 7,
   "from": "2026-09-23",
@@ -206,10 +219,10 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
 - 服务：`ctx.inject(['sessionPersistence', 'webServer'], scoped => ...)`（同已装参考插件 `dsh-usage-dashboard/index.js` 的用法；只读该文件参考 API，不要照抄其界面）。
 - `ctx.sessionPersistence.list()` 的每项兼容 `{ header, revision }` 或裸 header，用 `header.id` / `header.createdAt`；默认最多 `maxSessions` 个（按 `createdAt` 降序截断，`truncated: true`）。
 - 逐会话 `open(id, 'read')` → `read()` → `close()`；并发上限 6；单会话失败按空处理，不能让整次快照失败。
-- 增量缓存：按 `revision + eventCount` 逐会话缓存读数；再按“所有会话 id+revision 的签名 + 配置”缓存整份快照，签名不变时直接复用（仅刷新 `generatedAt`/`tookMs`/`cold:false`）。缓存挂在 `globalThis[Symbol.for('dsh-usage-panel:cache:v3')]`，HMR 重挂载不丢；快照缓存体额外带 `bodyVersion: 2` 标记，旧模块代折叠的缓存体按 miss 处理（从热逐会话缓存重折叠，不重读日志）。
+- 增量缓存：按 `revision + eventCount` 逐会话缓存读数；再按“所有会话 id+revision 的签名 + 配置”缓存整份快照，签名不变时直接复用（仅刷新 `generatedAt`/`tookMs`/`cold:false`）。缓存挂在 `globalThis[Symbol.for('dsh-usage-panel:cache:v3')]`，HMR 重挂载不丢；快照缓存体额外带 `bodyVersion: 3` 标记，旧模块代折叠的缓存体按 miss 处理（从热逐会话缓存重折叠，不重读日志）。
 - `?refresh=1` 跳过整份快照缓存（仍逐会话走 revision 缓存）。
 - 折叠：`fold()` 单次遍历同时累计 totals / today / month / daily 窗口 / 全局 models / 按日模型表 / 全历史日统计；
-  `performanceOf()` 在日折叠里顺手累计小时用量桶；`performanceRangeOf()` 单次遍历按 `(day, provider)` 收集 tps/ttft 数组并产出区间 `days` 与全局 `providers`。
+  `performanceOf()` 在日折叠里顺手累计小时用量桶与 v3 按小时模型表；`performanceRangeOf()` 单次遍历按 `(day, provider)` 收集 tps/ttft 数组并产出区间 `days` 与全局 `providers`。
 - 路由解析：日模式 / 区间模式共用参数解析；区间用本地日历日序数校验 `from <= to` 与 400 天上限（不受夏令时影响），非法即 400，不进入扫描。
 - 配置（来自 patch 行 `config`，无 Config 导出，做防御式归一化）：
   - `historyDays`：整数，默认 182，范围 7..365。
@@ -261,3 +274,9 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
   快照 `performance.hours[]` 与 `/performance?date=` 的 `hours[]` 新增小时用量桶字段；
   `/performance` 新增 `?from=&to=` 区间模式（`days[]` + 区间 provider 中位数，跨度上限 400 天，非法区间 400 `invalid-range`）；
   区间 fold 每次请求从内存 records 实时计算，不新增缓存、不新增依赖；缓存符号仍为 `cache:v3`，缓存体带 `bodyVersion` 以便 HMR 升代后安全重折叠。
+- 增量变更（v3）：`SNAPSHOT_VERSION = 3`（向后兼容，只做增量）——
+  `performance.hours[]`（快照内与 `/performance?date=` 共用）新增 `models: [{ model, tokens, calls }]` 小时模型表：
+  只含该小时 `tokens > 0` 的模型，按 `tokens` 降序、模型名升序（与 `daily[].models` 共用同一排序器）；
+  `tokens` 为该小时该模型每次读数 `i + o + cr + cw` 的合计（与小时行 `tokens` 同源，逐模型求和恒等于它），
+  `calls` 为该小时该模型的读数条数（含零 token 读数）。纯增量：区间模式 `days[]`、`daily[].models` 与其余字段形状不变；
+  Client 对缺失该字段的旧 Host 单日视图降级为单色柱。缓存符号仍为 `cache:v3`，缓存体 `bodyVersion` 升为 3，旧 v2 缓存体按 miss 重折叠。

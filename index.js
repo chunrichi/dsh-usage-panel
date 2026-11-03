@@ -15,9 +15,10 @@
  * involved; every number is re-derivable from committed session logs.
  *
  * Snapshot schema v2 adds per-day model / reasoning / decode fields and
- * all-history day statistics; the performance route serves one local day
- * (hourly usage buckets + provider medians) or an inclusive day range
- * (per-day provider medians).
+ * all-history day statistics; v3 adds the per-hour model split
+ * (`performance.hours[].models`) on top. The performance route serves one
+ * local day (hourly usage buckets + provider medians) or an inclusive day
+ * range (per-day provider medians).
  *
  * The derived caches live on
  * `globalThis[Symbol.for('dsh-usage-panel:cache:v3')]` so a module reload (HMR
@@ -31,8 +32,8 @@
 /** The two read-only routes this Host half owns. */
 const ROUTE_PATH = '/dsh-usage-panel/snapshot'
 const PERF_ROUTE_PATH = '/dsh-usage-panel/performance'
-/** Frozen snapshot schema version. */
-const SNAPSHOT_VERSION = 2
+/** Frozen snapshot schema version (v3 adds the additive hourly model split). */
+const SNAPSHOT_VERSION = 3
 /** Parallel session-log reads; the log backend is cheap but not free. */
 const READ_CONCURRENCY = 6
 /**
@@ -577,12 +578,13 @@ function hourUsageOf(bucket) {
 }
 
 /**
- * Per-model token/call rows for one day (`daily[].models`). Only models that
- * produced tokens that day are listed; ordered by tokens desc, model asc, the
- * same ordering as the global `models[]`. Zero-usage days yield `[]`.
+ * Sorted model rows for one model table (`Map<model, { tokens, calls }>`).
+ * `daily[].models` and the v3 hourly `hours[].models` share this projection:
+ * only models that produced tokens are listed; ordered by tokens desc then
+ * model name asc, the same ordering as the global `models[]`. Missing or
+ * non-Map tables yield `[]`.
  */
-function dailyModelsOf(dayModels, day) {
-  const models = dayModels instanceof Map ? dayModels.get(day) : undefined
+function modelRowsOf(models) {
   const rows = []
   if (models instanceof Map) {
     for (const [model, entry] of models) {
@@ -591,6 +593,14 @@ function dailyModelsOf(dayModels, day) {
   }
   rows.sort((left, right) => right.tokens - left.tokens || left.model.localeCompare(right.model))
   return rows
+}
+
+/**
+ * Per-model token/call rows for one day (`daily[].models`); zero-usage days
+ * yield `[]`.
+ */
+function dailyModelsOf(dayModels, day) {
+  return modelRowsOf(dayModels instanceof Map ? dayModels.get(day) : undefined)
 }
 
 function shapeTotals(bucket) {
@@ -801,9 +811,10 @@ async function startScan(scope, settings, force) {
 
   const now = Date.now()
   const cachedSnapshot = store.snapshot
-  // A body folded by an older module generation lacks the v2 fields; treat it
-  // as a miss so one incremental re-fold from the still-warm per-session cache
-  // upgrades the shape without re-reading any log.
+  // A body folded by an older module generation lacks the current schema's
+  // fields (e.g. the v3 hourly model split); treat it as a miss so one
+  // incremental re-fold from the still-warm per-session cache upgrades the
+  // shape without re-reading any log.
   const cacheShapeOk = cachedSnapshot !== null && cachedSnapshot !== undefined
     && cachedSnapshot.bodyVersion === SNAPSHOT_VERSION
   if (cacheShapeOk) {
@@ -957,10 +968,11 @@ function addPerformanceSample(bucket, record, callSpeed) {
 
 /**
  * Per-provider, per-hour speed and first-token latency for one local day, plus
- * the v2 hourly usage bucket (`hours[].tokens / … / samples`) that the Client's
- * 24-hour chart reads. A reading contributes to the speed series only with a
- * decode window and to the latency series only with a first-token time; both
- * stay 0 otherwise. Hours without any reading are omitted.
+ * the v2 hourly usage bucket (`hours[].tokens / … / samples`) and the v3
+ * per-hour model split (`hours[].models`) that the Client's 24-hour chart
+ * reads. A reading contributes to the speed series only with a decode window
+ * and to the latency series only with a first-token time; both stay 0
+ * otherwise. Hours without any reading are omitted.
  */
 function performanceOf(records, dateKey) {
   const range = localDayRange(dateKey)
@@ -974,10 +986,19 @@ function performanceOf(records, dateKey) {
       const hour = localHour(record.t)
       let row = hours.get(hour)
       if (row === undefined) {
-        row = { h: hour, usage: emptyBucket(), providers: new Map() }
+        row = { h: hour, usage: emptyBucket(), models: new Map(), providers: new Map() }
         hours.set(hour, row)
       }
       addReading(row.usage, record)
+      // Same token / call semantics as `fold()`'s day model table, bucketed by
+      // local hour instead of local day.
+      let hourlyModel = row.models.get(record.m)
+      if (hourlyModel === undefined) {
+        hourlyModel = { tokens: 0, calls: 0 }
+        row.models.set(record.m, hourlyModel)
+      }
+      hourlyModel.tokens += record.i + record.o + record.cr + record.cw
+      hourlyModel.calls += 1
       const callSpeed = callSpeedOf(record)
       addPerformanceSample(performanceBucketFor(providers, provider), record, callSpeed)
       addPerformanceSample(performanceBucketFor(row.providers, provider), record, callSpeed)
@@ -989,6 +1010,7 @@ function performanceOf(records, dateKey) {
     .map((row) => ({
       h: row.h,
       ...hourUsageOf(row.usage),
+      models: modelRowsOf(row.models),
       providers: sortPerformanceBuckets([...row.providers.values()].map(shapePerformanceBucket)),
     }))
   return {
@@ -1261,7 +1283,8 @@ function createPerformanceHandler(scope, settings) {
  * Serve `/performance` in both modes:
  *
  * - `?date=YYYY-MM-DD` (default today): one local day, `performance.hours[]`
- *   carries the v2 hourly usage buckets next to the per-provider medians.
+ *   carries the v2 hourly usage buckets and the v3 per-hour model split next
+ *   to the per-provider medians.
  * - `?from=YYYY-MM-DD&to=YYYY-MM-DD`: inclusive range, `performance.days[]`
  *   plus range-wide provider medians. Invalid / reversed / over-long ranges
  *   are rejected with 400 `invalid-range` before any scan.

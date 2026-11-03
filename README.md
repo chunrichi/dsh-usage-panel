@@ -6,11 +6,11 @@
 
 DeepSeek Harness 的本地优先 Token 用量看板插件：侧边栏入口 + 整页看板，顶部一条**全局时间作用域**（今日 / 7 天 / 30 天 / 90 天 / 全部，以及任意一天日历），切换后整块看板一起跟随。所有数字都由本机会话日志实时聚合，不联网，不读取价格、账户或余额。
 
-![用量看板（深色主题 · 近 30 天全局作用域 · 趋势与性能组合图）](docs/screenshots/dashboard-2026-10-22.png)
+![用量看板（深色主题 · 近 30 天全局作用域 · 趋势与性能组合图按模型堆叠）](docs/screenshots/dashboard-2026-10-23.png)
 
-![单日视图（深色主题 · 每小时 Token 柱与按小时中位数折线）](docs/screenshots/dashboard-day-2026-10-22.png)
+![单日视图（深色主题 · 每小时 Token 柱按模型堆叠与按小时中位数折线）](docs/screenshots/dashboard-day-2026-10-23.png)
 
-> **English** — A local-first token-usage dashboard for DeepSeek Harness. It adds a sidebar entry beside *Plugins* and renders a full-page panel with a global time scope (today / 7 / 30 / 90 days / all time, plus an any-day calendar), single-day 24-hour detail, scoped overview cards, token composition, model share, activity heatmap, and a dual-axis trend & performance chart that overlays daily or hourly token bars with per-provider speed / first-token medians (hourly within a day, daily across a range), all in one chart with a shared tooltip. Every number is derived from local session logs: no network calls, no pricing, no account data.
+> **English** — A local-first token-usage dashboard for DeepSeek Harness. It adds a sidebar entry beside *Plugins* and renders a full-page panel with a global time scope (today / 7 / 30 / 90 days / all time, plus an any-day calendar), single-day 24-hour detail, scoped overview cards, token composition, model share, activity heatmap, and a dual-axis trend & performance chart that stacks daily or hourly token bars by model and overlays per-provider speed / first-token medians (hourly within a day, daily across a range), all in one chart with a shared tooltip. Every number is derived from local session logs: no network calls, no pricing, no account data.
 
 ## 功能
 
@@ -20,7 +20,7 @@ DeepSeek Harness 的本地优先 Token 用量看板插件：侧边栏入口 + �
 | **读数条** | 5 张卡随作用域变化：区间 = 近 N 天 Token / 较前 N 天 / 峰值单日 / 区间加权输出速度 / 区间缓存命中率；单日 = 当日 Token / 较前一日 / 峰值时段 / 当日速度 / 当日命中率；全部 = Token 总量 / 活跃日均 / 全历史峰值单日 / 全历史速度 / 全历史命中率 |
 | **Token 构成** | 输入（未命中缓存）/ 缓存命中 / 缓存写入 / 输出的堆叠比例条与逐项计数、占比，hint 标注当前作用域 |
 | **模型占比** | 当前作用域按 Token 降序的模型份额，含 provider 标签与份额条；区间与单日使用快照的按日模型表 |
-| **趋势与性能** | 使用趋势与提供商性能合并为一张双轴组合图，共享 x 轴（区间 / 全部按本地日，单日按小时）：左轴为 Token 用量柱状，右轴为提供商性能折线（`速度` / `首 Token` 标签切换，区间 / 全部按天中位数、单日按小时中位数）；一个悬浮 tooltip 同时给出 Token、调用次数、缓存命中、速度与各 provider 数值，图例含「Token 用量」与 provider 样本数，方向键逐日 / 逐小时浏览 |
+| **趋势与性能** | 使用趋势与提供商性能合并为一张双轴组合图，共享 x 轴（区间 / 全部按本地日，单日按小时）：左轴为**按模型堆叠的 Token 柱状**（最多 6 个模型着色、其余归入「其他」，同一模型跨作用域保持同一颜色），右轴为提供商性能折线（`速度` / `首 Token` 标签切换，区间 / 全部按天中位数、单日按小时中位数）；一个悬浮 tooltip 同时给出 Token、调用次数、缓存命中、速度、模型拆分与各 provider 数值；图例分两行——「柱 · 模型 Token」的模型色块与「线 · 服务商中位数」的 provider 线段标记 + 样本数（同名 provider 自动加后缀区分）；方向键逐日 / 逐小时浏览 |
 | **活跃热力图** | 最近 119 天逐日方格；区间外格子压暗，**点击任意方格把整块看板切到该日** |
 
 状态与细节：首次读取显示骨架屏；空数据、读取失败、同步失败各有独立状态，作用域内没有用量时给友好空文案（如「该日暂无用量与性能样本」）。切换作用域时数字做一次平滑过渡；切换区间时组合图的柱状立即跟随新作用域、provider 折线等性能数据返回后再绘制；切换单日时保留旧图暗化与加载浮层，面板高度恒定、不跳动。页脚展示更新时间、扫描会话数与不可读会话数。界面跟随宿主亮/暗主题，动效在 `prefers-reduced-motion` 下自动退化为静态；响应式在 ≤980px 收窄读数条、≤900px 面板转单列、≤640px 单列紧凑布局（作用域条取消吸顶），日历 popover 在窄屏不会溢出视口。
@@ -46,7 +46,7 @@ plugin_manager action=install_bundle target=github:chunrichi/dsh-usage-panel
 - CLI 会把剩余参数转发到 `$DSH_HOME/profiles/<profile>`，在 profile 目录执行 `pnpm add github:...`；安装成功后自动把 `dsh-usage-panel` 加入该 profile 的 `dsh.profile.bundles`，下次启动生效。
 - `desktop` 是 Desktop 保留 profile：需要完全退出 Desktop 后再执行，并且要用 **Desktop 自带的 CLI**（macOS 路径：`DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`）；用普通 npm 安装的 `dsh` 操作 desktop profile 会被拒绝（`profile "desktop" is managed exclusively by the Electron application`）。在应用内安装则立即热应用、无需退出。
 - 切换版本：先 `dsh plugin --profile web remove dsh-usage-panel`，再重新 `add`。
-- 固定版本可以带 ref：`github:chunrichi/dsh-usage-panel#v1.1.0`。
+- 固定版本可以带 ref：`github:chunrichi/dsh-usage-panel#v1.2.0`。
 
 ### 方式二：本地目录安装（改代码时使用）
 
@@ -84,9 +84,9 @@ plugin_manager action=install_bundle target=/absolute/path/to/dsh-usage-panel
 - **作用域条**：位于看板顶部并吸顶——页面滚动时保持可见，下方带毛玻璃渐隐。左侧标题旁的徽标显示当前作用域（「近 30 天」「单日视图」「全部历史」）；右侧是 `今日 / 7 天 / 30 天 / 90 天 / 全部` 分段控件（选中态为滑动 pill）、「日期」按钮和刷新按钮。切换任一项，读数条、Token 构成、模型占比、趋势与性能、活跃热力图全部跟随。
 - **任意一天**：点「日期」按钮打开自绘月历——周一开头、可翻上/下月；**有用量的日期带圆点**、今天描边、选中日期填充；可选范围限制在快照窗口（默认最近 182 天）内，窗口外的日期禁用；底部有「回到今天」，Escape 或点击外部关闭。选中某日后整块看板进入单日视图，日期按钮显示 `MM-DD 周X`。
 - **热力图**：悬停任意方格查看当天 Token 与调用次数；点击任意方格（包括区间外压暗的格子）把整块看板切到该日；单日视图里选中格有描边。
-- **趋势与性能**：使用趋势与提供商性能合并为一张双轴组合图——共享 x 轴（区间 / 全部按本地日，单日按小时），左轴为 Token 用量柱状，右轴为提供商性能折线；`速度` / `首 Token` 标签切换，区间 / 全部为按天中位数、单日为按小时中位数。悬浮时一个 tooltip 同时给出该日 / 该小时的 Token、调用次数、缓存命中、速度与各 provider 数值；图例含「Token 用量」与各 provider 样本数（区间模式为区间汇总），右侧提示为「柱=Token · 线为按天中位数」/「柱=Token · 线为按小时中位数」；方向键逐日 / 逐小时浏览。
+- **趋势与性能**：使用趋势与提供商性能合并为一张双轴组合图——共享 x 轴（区间 / 全部按本地日，单日按小时），左轴为**按模型堆叠的 Token 柱状**，右轴为提供商性能折线；`速度` / `首 Token` 标签切换，区间 / 全部为按天中位数、单日为按小时中位数。堆叠色板按模型在全历史 Token 中的排名固定，因此同一模型在不同作用域颜色一致；当前作用域最多 6 个模型着色，更多模型合并为「其他 N 个模型」。悬浮时一个 tooltip 同时给出该日 / 该小时的 Token、调用次数、缓存命中、速度、**按模型拆分**与各 provider 数值；图例分两行并带组标签：第一行「柱 · 模型 Token」列出模型色块与 `其他`，第二行「线 · 服务商中位数」列出 provider 线段标记、名称与样本数（区间模式为区间汇总，同名 provider 用「账号 / 官方」等后缀区分），右侧提示「悬浮查看当天」/「悬浮查看各 provider」；方向键逐日 / 逐小时浏览。性能折线使用单调三次插值，采样间隔不均（缺天）时也不会回折或过冲。
 - **回到今天**：「趋势与性能」标题栏的「回到今天」只在单日且非今天时出现；日历底部也有同名按钮。
-- **单日明细**：读数条改为当日 Token / 较前一日 / 峰值时段 / 当日速度 / 当日命中率；Token 构成、模型占比均按当日重算；「趋势与性能」切换为按小时组合图，今天的柱状只画到当前小时并在当前小时处标注「今日」，0 点档显示「今天刚开始，用量会随时间累积」；当该日有 Token 用量、但 Host 没有返回可用的小时桶时，组合图显示「该日暂无小时明细数据」，而不是笼统的空态。
+- **单日明细**：读数条改为当日 Token / 较前一日 / 峰值时段 / 当日速度 / 当日命中率；Token 构成、模型占比均按当日重算；「趋势与性能」切换为按小时组合图，每小时 Token 柱同样**按模型堆叠**，今天的柱状只画到当前小时并在当前小时处标注「今日」，0 点档显示「今天刚开始，用量会随时间累积」；当该日有 Token 用量、但 Host 没有返回可用的小时桶时，组合图显示「该日暂无小时明细数据」，而不是笼统的空态。
 - **加载不跳**：切换区间时柱状立即跟随新作用域、provider 折线等 `/performance` 返回后再绘制（旧线不会画到新时间轴上）；切换单日时保留旧图暗化 + 加载浮层，面板高度与滚动位置保持不变。
 
 ## 数据口径
@@ -106,10 +106,10 @@ plugin_manager action=install_bundle target=/absolute/path/to/dsh-usage-panel
 **时间作用域**（所有卡片与面板共用同一份作用域状态）：
 
 - **区间（7 / 30 / 90 天）**：由快照 `daily[]` 的最近 N 个本地自然日求和；「较前 N 天」取紧邻的等长前一段窗口（窗口不足时显示「—」「暂无对比数据」）；速度与缓存命中率为区间加权口径；「峰值单日」取区间内 Token 最大的一天。
-- **单日（今日或任意一天）**：取 `daily[]` 中该日一行（与今日相同的聚合口径）；「较前一日」对比前一天；峰值时段取自该日 `/performance` 的小时用量桶（单日 Token 最多的整点小时）；「趋势与性能」的每小时 Token 柱状同样来自小时用量桶，缺失小时按 0 补位。
+- **单日（今日或任意一天）**：取 `daily[]` 中该日一行（与今日相同的聚合口径）；「较前一日」对比前一天；峰值时段取自该日 `/performance` 的小时用量桶（单日 Token 最多的整点小时）；「趋势与性能」的每小时 Token 柱同样来自小时用量桶，并按该小时的模型拆分（`hours[].models`）堆叠上色，缺失小时按 0 补位。
 - **全部**：直接使用快照 `totals / speed / history`——`history.peak` 是全历史峰值单日，`history.activeDays` 是「活跃日均」的分母，速度与命中率为全历史加权口径。
 - 快照 `daily[]` 由 Host 按本地时区聚合，默认覆盖最近 182 天（`historyDays`）；日历与热力图的可选范围不会超出该窗口。
-- **趋势与性能（组合图）**：共享 x 轴由快照 `daily[]`（区间 / 全部，每日一根 Token 柱）或 `/performance` 的小时用量桶（单日，每小时一根柱）驱动；左轴为 Token 柱状，右轴为提供商性能折线——区间 `?from=&to=` 按天、单日按小时取各 provider 的中位数，`速度 / 首 Token` 可切换；图例中的 provider 样本数在区间模式为区间汇总。悬浮 tooltip 同时给出该日 / 该小时的 Token、调用次数、缓存命中、速度与各 provider 指标；今天直接复用快照内嵌的 `performance` 块。
+- **趋势与性能（组合图）**：共享 x 轴由快照 `daily[]`（区间 / 全部，每日一根 Token 柱）或 `/performance` 的小时用量桶（单日，每小时一根柱）驱动；柱状按模型堆叠——区间 / 全部取 `daily[].models`，单日取 `hours[].models`，同一模型按全历史 Token 排名固定颜色，最多 6 个模型着色、其余合并为「其他」；右轴为提供商性能折线——区间 `?from=&to=` 按天、单日按小时取各 provider 的中位数，`速度 / 首 Token` 可切换；性能折线使用单调三次插值（Fritsch–Carlson），缺失日期造成的采样间隔不均不会让曲线回折或越过相邻数据点；图例分「柱 · 模型 Token」与「线 · 服务商中位数」两组，多个 provider 落到同一显示名时按原始 id 自动加短后缀（中文「账号 / 官方」，英文 account / official）。图例中的 provider 样本数在区间模式为区间汇总。悬浮 tooltip 同时给出该日 / 该小时的 Token、调用次数、缓存命中、速度、按模型拆分与各 provider 指标；今天直接复用快照内嵌的 `performance` 块。Host 快照早于 v3（没有按日 / 按小时模型拆分）时，柱状自动回退到单色显示。
 
 ## 配置
 
@@ -131,7 +131,7 @@ plugin_manager action=install_bundle target=/absolute/path/to/dsh-usage-panel
 
 ## 实现与性能
 
-- **Host 半边**（`index.js`）：通过 `sessionPersistence` 读取本机会话日志，逐会话按稳定 revision 增量缓存读数；整份快照按「会话签名 + 配置 + 本地日期」缓存。启动后约 4s 在后台静默预热一次；解码失败的会话进入 10 分钟退避门，不会让每次轮询都付出重试代价。快照 `version: 2`：`daily[]` 新增 `models / reasoning / samples / decodeTokens / decodeMs`，`history` 新增 `activeDays / firstDay / lastDay / peak`，`/performance` 的 `hours[]` 带小时用量桶；这些字段供区间模型占比、单日读数条、组合图的每小时柱状与性能折线直接使用。
+- **Host 半边**（`index.js`）：通过 `sessionPersistence` 读取本机会话日志，逐会话按稳定 revision 增量缓存读数；整份快照按「会话签名 + 配置 + 本地日期」缓存。启动后约 4s 在后台静默预热一次；解码失败的会话进入 10 分钟退避门，不会让每次轮询都付出重试代价。快照 `version: 3`：`daily[]` 带 `models / reasoning / samples / decodeTokens / decodeMs`，`history` 带 `activeDays / firstDay / lastDay / peak`，`/performance` 的 `hours[]` 带小时用量桶与按小时模型拆分 `models`；这些字段供区间 / 单日模型占比、单日读数条、组合图的模型堆叠柱状与性能折线直接使用。
 - **Client 半边**（`client.js`）：零第三方依赖；快照在模块内缓存并对 7s 后的首次打开预热；仅在看板挂载且页面可见时每 60s 静默刷新。作用域状态保存在模块级，面板重挂载不丢。提供商性能按请求参数（`date` 或 `from..to`）在客户端缓存 30s。组合图是单一的双轴 SVG 组件：柱状直接来自快照（切换区间立即更新），provider 折线等 `/performance` 返回后才绘制，旧线不会串到新时间轴上；切换单日时保留旧图暗化 + 加载浮层，面板高度恒定。数字用单个 `requestAnimationFrame` 直接写文本节点（不走 React state），其它动效只使用 `transform` / `opacity`，切换作用域时数字做一次 820ms 缓动过渡。图表宽度在首次绘制前同步测量，因此切换作用域或日期不会触发整页重排或滚动跳位。
 - **只读路由**：
   - `GET|HEAD /dsh-usage-panel/snapshot[?refresh=1][&debug=1]`
@@ -143,7 +143,7 @@ plugin_manager action=install_bundle target=/absolute/path/to/dsh-usage-panel
 ## 兼容性与限制
 
 - 面向 DeepSeek Harness Desktop 的 Web UI profile 开发（插件清单 `dsh.client.platform = web`）；依赖的 Slot / Service 均为宿主公开 API，宿主大版本升级后可能需要适配。
-- Host 快照为 v2 增量：旧字段全部保留，新增字段在客户端做了缺省降级（缺按日模型表时模型占比回退到全历史模型按比例缩放，缺解码窗口时速度回退到日 `tokensPerSecond`），因此 Host / Client 可以分别升级。
+- Host 快照为 v3 增量：旧字段全部保留，新增字段在客户端做了缺省降级（缺按日 / 按小时模型表时组合图回退到单色柱状、模型占比回退到全历史模型按比例缩放，缺解码窗口时速度回退到日 `tokensPerSecond`），因此 Host / Client 可以分别升级。
 - 只读：不修改会话日志、不产生额外数据、不发起网络请求。
 - 仅统计当前 `sessionPersistence` 可见的会话；历史日志被清理后对应数字会减少；`maxSessions` 截断时更早会话不计入。
 - 组合图 / 热力图 / 日历只能看到 `historyDays` 窗口内的日期（默认 182 天）；更早的读数仍计入总量与全部历史峰值。

@@ -129,13 +129,19 @@ window.__ModuleLoader__.load({
       'models.other': '其他 {count} 个模型',
       'models.calls': '{calls} 次调用',
       'combo.title': '趋势与性能',
-      'combo.hintRange': '每日 Token 与按天中位数',
-      'combo.hintAll': '每日 Token 与按天中位数 · 最近 {days} 天',
-      'combo.hintDay': '每小时 Token 与按小时中位数 · {date}',
+      'combo.hintRange': '每日按模型堆叠 Token 与按天中位数',
+      'combo.hintAll': '每日按模型堆叠 Token 与按天中位数 · 最近 {days} 天',
+      'combo.hintDay': '每小时按模型堆叠 Token 与按小时中位数 · {date}',
       'combo.tokenLegend': 'Token 用量',
+      'combo.stackOther': '其他',
+      'combo.legendBars': '柱 · 模型 Token',
+      'combo.legendBarsLegacy': '柱',
+      'combo.legendLines': '线 · 服务商中位数',
       'combo.metricA11y': '性能折线指标',
-      'combo.a11yRange': '每日 Token 柱状与各提供商性能折线，可使用左右方向键查看每一天',
-      'combo.a11yHour': '每小时 Token 柱状与各提供商性能折线，可使用左右方向键查看每小时',
+      'combo.a11yRange': '每日按模型堆叠的 Token 柱状与各提供商性能折线，可使用左右方向键查看每一天',
+      'combo.a11yHour': '每小时按模型堆叠的 Token 柱状与各提供商性能折线，可使用左右方向键查看每小时',
+      'combo.a11yRangeLegacy': '每日 Token 柱状与各提供商性能折线，可使用左右方向键查看每一天',
+      'combo.a11yHourLegacy': '每小时 Token 柱状与各提供商性能折线，可使用左右方向键查看每小时',
       'combo.emptyRange': '该时间范围暂无用量与性能样本',
       'combo.emptyDay': '该日暂无用量与性能样本',
       'combo.emptyHourDetail': '该日暂无小时明细数据',
@@ -153,8 +159,10 @@ window.__ModuleLoader__.load({
       'heat.more': '多',
       'heat.hoverHint': '悬停看当天明细，点击切换为单日视图',
       'heat.detail': '{tokens} tokens · {calls} 次调用',
-      'perf.hintLegendDay': '柱=Token · 线为按小时中位数 · 悬浮查看各 provider',
-      'perf.hintLegendRange': '柱=Token · 线为按天中位数 · 悬浮查看当天',
+      'perf.hintLegendDay': '悬浮查看各 provider',
+      'perf.hintLegendRange': '悬浮查看当天',
+      'perf.hintLegendDayStacked': '悬浮查看各 provider',
+      'perf.hintLegendRangeStacked': '悬浮查看当天',
       'perf.tabSpeed': '速度',
       'perf.tabTtft': '首 Token',
       'perf.reset': '回到今天',
@@ -240,13 +248,19 @@ window.__ModuleLoader__.load({
       'models.other': '{count} more models',
       'models.calls': '{calls} calls',
       'combo.title': 'Trend & performance',
-      'combo.hintRange': 'Tokens per day + daily medians',
-      'combo.hintAll': 'Tokens per day + daily medians · last {days}d',
-      'combo.hintDay': 'Tokens per hour + hourly medians · {date}',
+      'combo.hintRange': 'Model-stacked tokens per day + daily medians',
+      'combo.hintAll': 'Model-stacked tokens per day + daily medians · last {days}d',
+      'combo.hintDay': 'Model-stacked tokens per hour + hourly medians · {date}',
       'combo.tokenLegend': 'Token usage',
+      'combo.stackOther': 'Other',
+      'combo.legendBars': 'Bars · model tokens',
+      'combo.legendBarsLegacy': 'Bars',
+      'combo.legendLines': 'Lines · provider medians',
       'combo.metricA11y': 'Performance line metric',
-      'combo.a11yRange': 'Daily token bars with per-provider performance lines; use the left and right arrow keys to step through days',
-      'combo.a11yHour': 'Hourly token bars with per-provider performance lines; use the left and right arrow keys to step through hours',
+      'combo.a11yRange': 'Daily model-stacked token bars with per-provider performance lines; use the left and right arrow keys to step through days',
+      'combo.a11yHour': 'Hourly model-stacked token bars with per-provider performance lines; use the left and right arrow keys to step through hours',
+      'combo.a11yRangeLegacy': 'Daily token bars with per-provider performance lines; use the left and right arrow keys to step through days',
+      'combo.a11yHourLegacy': 'Hourly token bars with per-provider performance lines; use the left and right arrow keys to step through hours',
       'combo.emptyRange': 'No usage or performance samples in this range',
       'combo.emptyDay': 'No usage or performance samples that day',
       'combo.emptyHourDetail': 'No hourly detail for that day',
@@ -264,8 +278,10 @@ window.__ModuleLoader__.load({
       'heat.more': 'More',
       'heat.hoverHint': 'Hover for details, click to switch to that day',
       'heat.detail': '{tokens} tokens · {calls} calls',
-      'perf.hintLegendDay': 'bars = tokens · lines = hourly medians',
-      'perf.hintLegendRange': 'bars = tokens · lines = daily medians',
+      'perf.hintLegendDay': 'hover a bar for provider values',
+      'perf.hintLegendRange': 'hover a bar for that day',
+      'perf.hintLegendDayStacked': 'hover a bar for provider values',
+      'perf.hintLegendRangeStacked': 'hover a bar for that day',
       'perf.tabSpeed': 'Speed',
       'perf.tabTtft': 'First token',
       'perf.reset': 'Back to today',
@@ -502,6 +518,44 @@ window.__ModuleLoader__.load({
       return key.replace(/[-_]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
     }
 
+    /** Short qualifier that separates providers sharing one friendly name. */
+    const PROVIDER_QUALIFIER_ZH = { account: '账号', official: '官方', go: 'Go', cn: 'CN', api: 'API' }
+    const PROVIDER_QUALIFIER_EN = { account: 'account', official: 'official', go: 'go', cn: 'cn', api: 'api' }
+
+    function providerQualifier(id, lang) {
+      const key = String(id === undefined || id === null ? '' : id)
+      const tail = key.split(/[-_]+/).filter((part) => part !== '').pop() || key
+      const table = lang === 'zh' ? PROVIDER_QUALIFIER_ZH : PROVIDER_QUALIFIER_EN
+      return table[tail] === undefined ? tail : table[tail]
+    }
+
+    /**
+     * Friendly labels for one provider set. Several raw ids can fold onto the
+     * same display name (the two `deepseek-*` endpoints both read as
+     * "DeepSeek"); those gain a short qualifier from the raw id so the legend
+     * and the tooltip can tell them apart. Unique names stay untouched.
+     */
+    function providerLabelsOf(providers, lang) {
+      const labels = new Map()
+      const ids = []
+      for (const item of Array.isArray(providers) ? providers : []) {
+        const id = item !== null && typeof item === 'object' ? item.provider : item
+        if (typeof id !== 'string' || id === '' || labels.has(id)) continue
+        labels.set(id, providerLabel(id))
+        ids.push(id)
+      }
+      const seen = new Map()
+      for (const id of ids) {
+        const base = labels.get(id)
+        seen.set(base, (seen.get(base) || 0) + 1)
+      }
+      for (const id of ids) {
+        const base = labels.get(id)
+        if (seen.get(base) > 1) labels.set(id, `${base} · ${providerQualifier(id, lang)}`)
+      }
+      return labels
+    }
+
     function prefersReducedMotion() {
       try {
         return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -674,6 +728,111 @@ window.__ModuleLoader__.load({
       }))
     }
 
+    /** Categorical swatches for the stacked usage bars (theme tokens flip with the theme). */
+    const MODEL_COLORS = [
+      'var(--up-m1)', 'var(--up-m2)', 'var(--up-m3)', 'var(--up-m4)',
+      'var(--up-m5)', 'var(--up-m6)', 'var(--up-m7)', 'var(--up-m8)',
+    ]
+    const MODEL_OTHER_COLOR = 'var(--up-mother)'
+    /** Coloured models before the remainder folds into 其他. */
+    const MAX_STACK_MODELS = 6
+
+    /** Optional `[{ model, tokens, calls }]` split, shared by daily and hourly rows. */
+    function normalizeModelRows(value) {
+      return Array.isArray(value)
+        ? value
+          .filter((item) => item !== null && typeof item === 'object' && typeof item.model === 'string')
+          .map((item) => ({ model: item.model, tokens: num(item.tokens), calls: num(item.calls) }))
+        : []
+    }
+
+    /** One row's model split as a lookup table (zero-token entries included as 0). */
+    function modelUsageOf(row) {
+      const usage = new Map()
+      const models = row !== null && typeof row === 'object' && Array.isArray(row.models) ? row.models : []
+      for (const entry of models) {
+        if (entry === null || typeof entry !== 'object' || typeof entry.model !== 'string') continue
+        const tokens = num(entry.tokens)
+        const calls = num(entry.calls)
+        const previous = usage.get(entry.model)
+        if (previous === undefined) usage.set(entry.model, { tokens, calls })
+        else {
+          previous.tokens += tokens
+          previous.calls += calls
+        }
+      }
+      return usage
+    }
+
+    /**
+     * Scoped model split for the stacked token bars: lifetime colour ranks keep
+     * one model the same colour across scopes, the scoped ordering decides the
+     * legend, and everything past MAX_STACK_MODELS folds into 其他. Returns null
+     * when no row carries a model split, so the chart falls back to the legacy
+     * single-colour bars.
+     */
+    function buildModelPlan(rows, lifetimeModels) {
+      const totals = new Map()
+      for (const row of Array.isArray(rows) ? rows : []) {
+        for (const [model, usage] of modelUsageOf(row)) {
+          const previous = totals.get(model)
+          if (previous === undefined) totals.set(model, { tokens: usage.tokens, calls: usage.calls })
+          else {
+            previous.tokens += usage.tokens
+            previous.calls += usage.calls
+          }
+        }
+      }
+      let scopedTokens = 0
+      for (const usage of totals.values()) scopedTokens += usage.tokens
+      if (totals.size === 0 || scopedTokens <= 0) return null
+      const rank = new Map()
+      for (const row of Array.isArray(lifetimeModels) ? lifetimeModels : []) {
+        if (row !== null && typeof row === 'object' && typeof row.model === 'string' && !rank.has(row.model)) {
+          rank.set(row.model, rank.size)
+        }
+      }
+      const entries = []
+      for (const [model, usage] of totals) entries.push({ model, tokens: usage.tokens, calls: usage.calls })
+      entries.sort((left, right) => right.tokens - left.tokens || left.model.localeCompare(right.model))
+      for (const entry of entries) if (!rank.has(entry.model)) rank.set(entry.model, rank.size)
+      // Prefer the lifetime rank's colour; when a scope surfaces more models than
+      // the palette has slots (rank wrap-around), take the next unused swatch so
+      // two visible models never share one colour.
+      const usedColors = new Set()
+      const models = entries.slice(0, MAX_STACK_MODELS).map((entry) => {
+        const base = rank.get(entry.model) % MODEL_COLORS.length
+        let slot = base
+        for (let step = 0; step < MODEL_COLORS.length; step += 1) {
+          const candidate = (base + step) % MODEL_COLORS.length
+          if (!usedColors.has(candidate)) {
+            slot = candidate
+            break
+          }
+        }
+        usedColors.add(slot)
+        return {
+          model: entry.model,
+          tokens: entry.tokens,
+          calls: entry.calls,
+          color: MODEL_COLORS[slot],
+        }
+      })
+      const colorOf = new Map()
+      for (const entry of models) colorOf.set(entry.model, entry.color)
+      let other = null
+      if (entries.length > MAX_STACK_MODELS) {
+        let tokens = 0
+        let calls = 0
+        for (const entry of entries.slice(MAX_STACK_MODELS)) {
+          tokens += entry.tokens
+          calls += entry.calls
+        }
+        other = { count: entries.length - MAX_STACK_MODELS, tokens, calls, color: MODEL_OTHER_COLOR }
+      }
+      return { models, other, colorOf }
+    }
+
     function normalizeSnapshot(raw) {
       if (raw === null || typeof raw !== 'object' || raw.ok !== true || raw.totals === null || typeof raw.totals !== 'object') return null
       const rate = (value) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0)
@@ -702,11 +861,7 @@ window.__ModuleLoader__.load({
           decodeTokens: num(row.decodeTokens),
           decodeMs: num(row.decodeMs),
           tokensPerSecond: rate(row.tokensPerSecond),
-          models: Array.isArray(row.models)
-            ? row.models
-              .filter((item) => item && typeof item === 'object' && typeof item.model === 'string')
-              .map((item) => ({ model: item.model, tokens: num(item.tokens), calls: num(item.calls) }))
-            : [],
+          models: normalizeModelRows(row.models),
         }))
         : []
       const models = Array.isArray(raw.models)
@@ -821,6 +976,7 @@ window.__ModuleLoader__.load({
             samples: num(row.samples),
             tokensPerSecond: rate(row.tokensPerSecond),
             providers: Array.isArray(row.providers) ? row.providers.map(providerRow).filter((item) => item !== null) : [],
+            models: normalizeModelRows(row.models),
           }))
           .sort((left, right) => left.h - right.h)
         : []
@@ -870,8 +1026,8 @@ window.__ModuleLoader__.load({
     // ------------------------------------------------------------------ styles
 
     const CSS = `
-.up-root{--up-1:#dff2fe;--up-2:#a0dcfd;--up-3:#60b3fe;--up-4:#0c70f3;--up-out:#8b5cf6;--up-accent:#0c70f3;--up-warn:#b45309;--up-spring:cubic-bezier(.34,1.56,.64,1);--up-ease:cubic-bezier(.22,1,.36,1);height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:400 13px/1.5 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-border-l2) transparent}
-[data-ds-dark-theme] .up-root{--up-1:#13324f;--up-2:#1c4c78;--up-3:#2f74b8;--up-4:#69b3ff;--up-out:#a78bfa;--up-accent:#69b3ff;--up-warn:#fbbf24}
+.up-root{--up-1:#dff2fe;--up-2:#a0dcfd;--up-3:#60b3fe;--up-4:#0c70f3;--up-out:#8b5cf6;--up-accent:#0c70f3;--up-warn:#b45309;--up-m1:#0c70f3;--up-m2:#16a34a;--up-m3:#d97706;--up-m4:#db2777;--up-m5:#7c3aed;--up-m6:#0d9488;--up-m7:#ea580c;--up-m8:#be123c;--up-mother:#94a3b8;--up-spring:cubic-bezier(.34,1.56,.64,1);--up-ease:cubic-bezier(.22,1,.36,1);height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:400 13px/1.5 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;scrollbar-width:thin;scrollbar-color:var(--dsw-alias-border-l2) transparent}
+[data-ds-dark-theme] .up-root{--up-1:#13324f;--up-2:#1c4c78;--up-3:#2f74b8;--up-4:#69b3ff;--up-out:#a78bfa;--up-accent:#69b3ff;--up-warn:#fbbf24;--up-m1:#69b3ff;--up-m2:#4ade80;--up-m3:#fbbf24;--up-m4:#f472b6;--up-m5:#a78bfa;--up-m6:#2dd4bf;--up-m7:#fb923c;--up-m8:#f87171;--up-mother:#64748b}
 .up-root.is-hidden *{animation-play-state:paused!important}
 .up-root ::selection{background:var(--up-accent);color:#fff}
 .up-root :focus-visible{outline:2px solid var(--up-accent);outline-offset:2px;border-radius:6px}
@@ -962,13 +1118,19 @@ window.__ModuleLoader__.load({
 .up-perf-tip-row{display:flex;align-items:center;gap:7px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
 .up-perf-tip-dot{width:7px;height:7px;border-radius:50%;flex:none}
 .up-perf-tip-name{flex:1;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis}
-.up-perf-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-secondary);padding-top:2px}
+.up-perf-legend{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--dsw-alias-label-secondary);padding-top:4px}
+.up-combo-legend-row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;min-height:18px}
+.up-combo-legend-key{flex:none;display:inline-flex;align-items:center;height:17px;padding:0 7px;border-radius:5px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:10px;letter-spacing:.03em;white-space:nowrap}
 .up-perf-chip{display:inline-flex;align-items:center;gap:5px;color:var(--dsw-alias-label-primary)}
 .up-perf-chip small{color:var(--dsw-alias-label-secondary);font-size:10.5px}
 .up-perf-chip-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.up-perf-chip-bar{width:9px;height:9px;border-radius:2.5px;flex:none}
+.up-perf-chip-line{position:relative;display:inline-block;width:17px;height:8px;flex:none;--up-line-color:currentColor}
+.up-perf-chip-line::before{content:"";position:absolute;left:0;right:0;top:3px;height:2px;border-radius:2px;background:var(--up-line-color)}
+.up-perf-chip-line::after{content:"";position:absolute;left:50%;top:1px;width:7px;height:7px;margin-left:-3.5px;box-sizing:border-box;border-radius:50%;background:var(--dsw-alias-bg-base);border:1.6px solid var(--up-line-color)}
 .up-perf-hint{margin-left:auto;font-size:11px;color:var(--dsw-alias-label-secondary);opacity:.85}
 .up-perf-reset.is-hidden{display:none}
-.up-sk-combo{height:318px}
+.up-sk-combo{height:342px}
 .up-trend{position:relative}
 .up-trend-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .up-trend-readout{color:var(--dsw-alias-label-secondary);font-size:11.5px;font-variant-numeric:tabular-nums}
@@ -1058,6 +1220,8 @@ window.__ModuleLoader__.load({
 .up-combo-tip .up-chart-tip-row{white-space:nowrap}
 .up-combo-tip.is-right{transform:translate(-100%,-100%)}
 .up-combo-tip.is-left{transform:translate(0,-100%)}
+.up-combo-tip.is-side-right{transform:translate(14px,-50%)}
+.up-combo-tip.is-side-left{transform:translate(calc(-100% - 14px),-50%)}
 .up-combo-tip.is-below{transform:translate(-50%,0)}
 .up-combo-tip.is-right.is-below{transform:translate(-100%,0)}
 .up-combo-tip.is-left.is-below{transform:translate(0,0)}
@@ -1065,6 +1229,9 @@ window.__ModuleLoader__.load({
 .up-combo-tip-dot{width:7px;height:7px;border-radius:2px;flex:none;background:color-mix(in srgb,var(--up-3) 62%,transparent)}
 [data-ds-dark-theme] .up-combo-tip-dot{background:color-mix(in srgb,var(--up-4) 46%,transparent)}
 .up-combo-tip-sep{height:1px;margin:5px -2px;background:var(--dsw-alias-border-l1);opacity:.7}
+.up-combo-seg{transition:opacity .16s ease}
+.up-combo-tip-model .up-perf-tip-name{max-width:168px}
+.up-perf-chip-name{max-width:168px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .up-head:after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;background:linear-gradient(to bottom,color-mix(in srgb,var(--dsw-alias-bg-base) 55%,transparent),transparent);pointer-events:none}
 .up-scope-badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--up-accent) 11%,transparent);border:1px solid color-mix(in srgb,var(--up-accent) 26%,transparent);color:var(--up-accent);font-size:10.5px;font-weight:500;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .up-head-actions{row-gap:8px}
@@ -1391,23 +1558,58 @@ window.__ModuleLoader__.load({
 
     // ------------------------------------------------------------------ chart
 
-    /** Catmull-Rom-ish smoothing clamped to the plot band. */
+    /**
+     * Monotone cubic smoothing (Fritsch–Carlson). The control points sit on
+     * each segment's own thirds and the tangents are limited to the adjacent
+     * segment slopes, so a curve can never overshoot a neighbouring value or
+     * bend back on its own x axis. The previous Catmull-Rom version used
+     * neighbours two points away, which produced loops ("折返") whenever two
+     * samples were several days apart.
+     */
     function smoothPath(points, top, bottom) {
       if (points.length === 0) return ''
       if (points.length === 1) return `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`
-      const tension = 0.18
       const clampY = (value) => clamp(value, top, bottom)
-      let path = `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`
-      for (let index = 0; index < points.length - 1; index += 1) {
-        const p0 = points[index - 1] || points[index]
-        const p1 = points[index]
-        const p2 = points[index + 1]
-        const p3 = points[index + 2] || p2
-        const c1x = p1.x + (p2.x - p0.x) * tension
-        const c1y = clampY(p1.y + (p2.y - p0.y) * tension)
-        const c2x = p2.x - (p3.x - p1.x) * tension
-        const c2y = clampY(p2.y - (p3.y - p1.y) * tension)
-        path += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`
+      const count = points.length
+      const deltaX = new Array(count - 1)
+      const slope = new Array(count - 1)
+      for (let index = 0; index < count - 1; index += 1) {
+        const dx = points[index + 1].x - points[index].x
+        deltaX[index] = dx
+        slope[index] = dx > 0 ? (points[index + 1].y - points[index].y) / dx : 0
+      }
+      // Fritsch–Carlson tangents: flat at local extrema, weighted harmonic mean
+      // of the neighbouring slopes elsewhere, which keeps every segment
+      // monotone between its two data points.
+      const tangent = new Array(count)
+      tangent[0] = slope[0]
+      tangent[count - 1] = slope[count - 2]
+      for (let index = 1; index < count - 1; index += 1) {
+        const before = slope[index - 1]
+        const after = slope[index]
+        if (before === 0 || after === 0 || before * after < 0) {
+          tangent[index] = 0
+          continue
+        }
+        const w1 = 2 * deltaX[index] + deltaX[index - 1]
+        const w2 = deltaX[index] + 2 * deltaX[index - 1]
+        tangent[index] = (w1 + w2) / (w1 / before + w2 / after)
+      }
+      let path = `M ${points[0].x.toFixed(2)} ${clampY(points[0].y).toFixed(2)}`
+      for (let index = 0; index < count - 1; index += 1) {
+        const from = points[index]
+        const to = points[index + 1]
+        const dx = deltaX[index]
+        if (dx <= 0) {
+          path += ` L ${to.x.toFixed(2)} ${clampY(to.y).toFixed(2)}`
+          continue
+        }
+        const third = dx / 3
+        const c1x = from.x + third
+        const c1y = clampY(from.y + tangent[index] * third)
+        const c2x = to.x - third
+        const c2y = clampY(to.y - tangent[index + 1] * third)
+        path += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${to.x.toFixed(2)} ${clampY(to.y).toFixed(2)}`
       }
       return path
     }
@@ -1420,7 +1622,7 @@ window.__ModuleLoader__.load({
      * and arrow keys step through the x axis.
      */
     function CombinedChart(props) {
-      const { series, xKind, perf, metric, dayOrder, day, todayKey, lang, T } = props
+      const { series, xKind, perf, metric, dayOrder, day, todayKey, modelPlan, providerLabels, lang, T } = props
       const [wrapRef, width] = useMeasuredWidth()
       const [hover, setHover] = useState(-1)
       const HEIGHT = 248
@@ -1448,10 +1650,17 @@ window.__ModuleLoader__.load({
             cacheRead: num(found && found.cacheRead),
             cacheWrite: num(found && found.cacheWrite),
             tokensPerSecond: found !== undefined && typeof found.tokensPerSecond === 'number' ? found.tokensPerSecond : 0,
+            models: found !== undefined && Array.isArray(found.models) ? found.models : [],
           })
         }
         return output
       }, [series, isHour])
+
+      // Model split per x slot, prepared once per series so hovering stays cheap.
+      const rowModels = useMemo(
+        () => tokenRows.map((row) => modelUsageOf(row)),
+        [tokenRows],
+      )
 
       const count = tokenRows.length
       // Today's curve stops at the current hour: future hours have not happened.
@@ -1534,6 +1743,48 @@ window.__ModuleLoader__.load({
           .sort((left, right) => right.value - left.value)
       }, [lines, activeIndex])
 
+      // Stacked model breakdown of the hovered bar, in legend order. The card
+      // lists at most HOVER_MODEL_ROWS coloured models; the rest fold into 其他
+      // so a six-model bar cannot push the tooltip out of the panel.
+      const HOVER_MODEL_ROWS = 4
+      const activeSplit = modelPlan === null || activeIndex < 0 || activeRow === null
+        ? null
+        : (() => {
+          const total = num(activeRow.tokens)
+          const usage = rowModels[activeIndex] === undefined ? new Map() : rowModels[activeIndex]
+          const rows = []
+          let stacked = 0
+          for (const model of modelPlan.models) {
+            const entry = usage.get(model.model)
+            const value = entry === undefined ? 0 : num(entry.tokens)
+            if (value <= 0) continue
+            rows.push({ key: model.model, name: model.model, color: model.color, tokens: value, share: total > 0 ? value / total : 0 })
+            stacked += value
+          }
+          const parts = rows.slice(0, HOVER_MODEL_ROWS)
+          let otherTokens = 0
+          for (const row of rows.slice(HOVER_MODEL_ROWS)) otherTokens += row.tokens
+          // Tokens of models outside the colored plan plus any unattributed
+          // remainder land in one 其他 row.
+          let otherCount = rows.length - parts.length
+          for (const [name, entry] of usage) {
+            if (modelPlan.colorOf.has(name) || num(entry.tokens) <= 0) continue
+            otherCount += 1
+          }
+          const remainder = total - Math.min(stacked, total)
+          otherTokens += remainder
+          if (otherTokens > 0) {
+            parts.push({
+              key: '__other',
+              name: otherCount > 0 ? fill(T['models.other'], { count: otherCount }) : T['combo.stackOther'],
+              color: MODEL_OTHER_COLOR,
+              tokens: otherTokens,
+              share: total > 0 ? otherTokens / total : 0,
+            })
+          }
+          return parts
+        })()
+
       const handlePointer = (event) => {
         const element = wrapRef.current
         if (element === null || count === 0) return
@@ -1576,22 +1827,38 @@ window.__ModuleLoader__.load({
       })()
       const activeRatio = activeIndex >= 0 ? xOf(activeIndex) / Math.max(1, width) : 0.5
       const tipAlign = activeRatio > 0.78 ? ' is-right' : activeRatio < 0.22 ? ' is-left' : ''
-      const tipLeft = tipAlign === ''
-        ? clamp(xOf(activeIndex), 128, width - 128)
-        : clamp(xOf(activeIndex), 12, width - 12)
+      // A stacked tooltip lists several models and can be much taller than the
+      // plot, so it is placed beside the hovered bar whenever the chart is wide
+      // enough; narrow screens keep the original above/below flip.
+      const tipHeightEstimate = 78 + ((activeSplit === null ? 0 : activeSplit.length) + Math.max(1, activeRows.length)) * 17
+      const sideTip = modelPlan !== null && width >= 620
+      const tipSide = sideTip ? (activeRatio > 0.55 ? ' is-side-left' : ' is-side-right') : ''
+      const tipLeft = sideTip
+        ? xOf(activeIndex)
+        : (tipAlign === ''
+          ? clamp(xOf(activeIndex), 128, width - 128)
+          : clamp(xOf(activeIndex), 12, width - 12))
       // Flip the tooltip under the point when it would otherwise cover the
       // panel head; keeps the transient card inside the chart card.
-      const tipBelow = tooltipTop < 132
-      const tipTop = tipBelow
-        ? clamp(tooltipTop + 16, 8, HEIGHT - 148)
-        : clamp(tooltipTop - 12, 8, HEIGHT - 12)
+      const tipBelow = modelPlan === null ? tooltipTop < 132 : tooltipTop - tipHeightEstimate < 10
+      const tipTop = sideTip
+        ? clamp(
+          tooltipTop,
+          Math.min(tipHeightEstimate / 2 + 6, HEIGHT / 2),
+          Math.max(tipHeightEstimate / 2 + 6, HEIGHT - tipHeightEstimate / 2 - 6),
+        )
+        : (tipBelow
+          ? clamp(tooltipTop + 16, 8, HEIGHT - 148)
+          : clamp(tooltipTop - 12, 8, HEIGHT - 12))
 
       return h('div', {
         className: 'up-chart up-combo-chart',
         ref: wrapRef,
         role: 'img',
         tabIndex: 0,
-        'aria-label': isHour ? T['combo.a11yHour'] : T['combo.a11yRange'],
+        'aria-label': modelPlan === null
+          ? (isHour ? T['combo.a11yHourLegacy'] : T['combo.a11yRangeLegacy'])
+          : (isHour ? T['combo.a11yHour'] : T['combo.a11yRange']),
         onPointerMove: (event) => {
           if (event.pointerType === 'touch') return
           handlePointer(event)
@@ -1631,17 +1898,60 @@ window.__ModuleLoader__.load({
           tokenRows.map((row, index) => {
             const tokens = num(row.tokens)
             if (tokens <= 0) return null
-            const top = yToken(tokens)
             const floor = PAD.top + innerHeight
-            return h('rect', {
-              key: `combo-bar-${index}`,
-              className: `up-combo-bar${index === activeIndex ? ' is-active' : ''}`,
-              x: xOf(index) - barWidth / 2,
-              y: top,
-              width: barWidth,
-              height: Math.max(1.5, floor - top),
-              rx: Math.min(2.5, barWidth / 2),
-            })
+            const left = xOf(index) - barWidth / 2
+            // Legacy fallback: no model split available (a Host that predates
+            // the per-hour model table) keeps the original single-colour bar.
+            if (modelPlan === null) {
+              const top = yToken(tokens)
+              return h('rect', {
+                key: `combo-bar-${index}`,
+                className: `up-combo-bar${index === activeIndex ? ' is-active' : ''}`,
+                x: left,
+                y: top,
+                width: barWidth,
+                height: Math.max(1.5, floor - top),
+                rx: Math.min(2.5, barWidth / 2),
+              })
+            }
+            const usage = rowModels[index] === undefined ? new Map() : rowModels[index]
+            const parts = []
+            let stacked = 0
+            for (const model of modelPlan.models) {
+              const entry = usage.get(model.model)
+              const value = entry === undefined ? 0 : num(entry.tokens)
+              if (value <= 0) continue
+              parts.push({ key: model.model, color: model.color, value })
+              stacked += value
+            }
+            const remainder = tokens - Math.min(stacked, tokens)
+            if (remainder > 0) {
+              parts.push({ key: '__other', color: MODEL_OTHER_COLOR, value: remainder })
+              stacked += remainder
+            }
+            // Defensive: a row whose model counters overshoot its token total
+            // is squeezed back into the bar instead of overflowing the axis.
+            const scale = stacked > tokens && stacked > 0 ? tokens / stacked : 1
+            let offset = 0
+            return h('g', { key: `combo-bar-${index}` }, parts.map((part, partIndex) => {
+              const height = ((part.value * scale) / Math.max(1, tokenMax)) * innerHeight
+              const y = floor - offset - height
+              offset += height
+              const isTop = partIndex === parts.length - 1
+              return h('rect', {
+                key: `combo-seg-${part.key}`,
+                className: 'up-combo-seg',
+                x: left,
+                y,
+                width: barWidth,
+                height,
+                rx: isTop ? Math.min(2.5, barWidth / 2) : 0,
+                style: {
+                  fill: part.color,
+                  opacity: activeIndex < 0 || index === activeIndex ? 1 : 0.72,
+                },
+              })
+            }))
           }),
           lines.map((line) => {
             if (line.points.length === 1) {
@@ -1698,7 +2008,9 @@ window.__ModuleLoader__.load({
         ),
         activeIndex >= 0 && activeRow !== null
           ? h('div', {
-            className: `up-chart-tip up-combo-tip${tipAlign}${tipBelow ? ' is-below' : ''}`,
+            className: sideTip
+              ? `up-chart-tip up-combo-tip${tipSide}`
+              : `up-chart-tip up-combo-tip${tipAlign}${tipBelow ? ' is-below' : ''}`,
             style: {
               left: `${tipLeft}px`,
               top: `${tipTop}px`,
@@ -1711,6 +2023,14 @@ window.__ModuleLoader__.load({
               h('span', null, `${fmtTokens(activeRow.tokens, lang)} ${T['unit.tokens']}`),
               h('span', null, fill(T['trend.calls'], { calls: fmtInt(activeRow.calls) })),
             ),
+            activeSplit === null || activeSplit.length === 0
+              ? null
+              : h('div', { className: 'up-combo-tip-models' },
+                activeSplit.map((part) => h('div', { className: 'up-perf-tip-row up-combo-tip-model', key: `combo-tip-model-${part.key}` },
+                  h('span', { className: 'up-perf-tip-dot', style: { background: part.color, borderRadius: '2px' } }),
+                  h('span', { className: 'up-perf-tip-name' }, part.name),
+                  h('span', null, `${fmtTokens(part.tokens, lang)} · ${fmtPct(part.share, 0)}`),
+                ))),
             (() => {
               const cacheBase = num(activeRow.input) + num(activeRow.cacheRead) + num(activeRow.cacheWrite)
               const hitRate = cacheBase > 0 ? num(activeRow.cacheRead) / cacheBase : 0
@@ -1726,7 +2046,7 @@ window.__ModuleLoader__.load({
               ? h('div', { className: 'up-chart-tip-row' }, isHour ? T['perf.noSampleHour'] : T['perf.noSampleDay'])
               : activeRows.map((row) => h('div', { className: 'up-perf-tip-row', key: `combo-tip-${row.line.provider}` },
                 h('span', { className: 'up-perf-tip-dot', style: { background: row.line.color } }),
-                h('span', { className: 'up-perf-tip-name' }, providerLabel(row.line.provider)),
+                h('span', { className: 'up-perf-tip-name' }, (providerLabels && providerLabels.get(row.line.provider)) || providerLabel(row.line.provider)),
                 h('span', null, metric === 'ttft' ? fmtLatency(row.value, lang) : `${trimNum(row.value, 1)} ${T['perf.unitSpeed']}`),
               )),
           )
@@ -1741,7 +2061,7 @@ window.__ModuleLoader__.load({
      */
     function CombinedTrendPanel(props) {
       const {
-        series, xKind, perf, loading, day, todayKey, dayOrder,
+        series, xKind, perf, loading, day, todayKey, dayOrder, lifetimeModels,
         readout, hint, emptyText, earlyText, onReset, lang, T, delay,
       } = props
       const [metric, setMetric] = useState('tps')
@@ -1755,15 +2075,29 @@ window.__ModuleLoader__.load({
       const rows = Array.isArray(series) ? series : []
       const providers = perf === null || perf === undefined || !Array.isArray(perf.providers) ? [] : perf.providers
       const hasUsage = rows.some((row) => num(row.tokens) > 0) || providers.length > 0
+      // Scoped model split for the stacked bars; null on a Host that predates
+      // the per-hour model table, which keeps the legacy single-colour bars.
+      const modelPlan = useMemo(
+        () => buildModelPlan(rows, Array.isArray(lifetimeModels) ? lifetimeModels : []),
+        [rows, lifetimeModels],
+      )
       const anchor = isDay
         ? `hour:${day}`
         : `day:${Array.isArray(dayOrder) && dayOrder.length > 0 ? `${dayOrder[0]}:${dayOrder[dayOrder.length - 1]}` : rows.length}`
       const loadingText = isDay ? T['perf.loading'] : T['perf.loadingRange']
-      const legendHint = isDay ? T['perf.hintLegendDay'] : T['perf.hintLegendRange']
+      const legendHint = modelPlan !== null
+        ? (isDay ? T['perf.hintLegendDayStacked'] : T['perf.hintLegendRangeStacked'])
+        : (isDay ? T['perf.hintLegendDay'] : T['perf.hintLegendRange'])
       const legend = providers
         .map((provider, index) => ({ provider, index }))
         .filter(({ provider }) => (metric === 'ttft' ? provider.ttftSamples > 0 : provider.speedSamples > 0))
         .slice(0, 4)
+      // Two `deepseek-*` endpoints both read as "DeepSeek"; the legend and the
+      // tooltip share one disambiguated label lookup.
+      const providerLabels = useMemo(
+        () => providerLabelsOf(providers, lang),
+        [providers, lang],
+      )
 
       let chartBody = null
       if (earlyText !== undefined && earlyText !== null) {
@@ -1778,6 +2112,8 @@ window.__ModuleLoader__.load({
           dayOrder,
           day,
           todayKey,
+          modelPlan,
+          providerLabels,
           lang,
           T,
         })
@@ -1820,17 +2156,43 @@ window.__ModuleLoader__.load({
           }, T['perf.reset']),
         ),
         h('div', { className: 'up-combo-body' }, chartBody, overlay),
+        // Legend reads top-to-bottom as "bars = model stack, lines = provider
+        // medians". The two groups use different markers (filled square vs a
+        // line glyph with a hollow dot) so bars and lines cannot be mistaken
+        // for each other even though both palettes share hue families.
         h('div', { className: 'up-perf-legend' },
-          h('span', { className: 'up-perf-chip', key: 'combo-tokens' },
-            h('span', { className: 'up-perf-chip-dot up-combo-legend-token' }),
-            T['combo.tokenLegend'],
+          h('div', { className: 'up-combo-legend-row' },
+            h('span', { className: 'up-combo-legend-key' }, modelPlan === null ? T['combo.legendBarsLegacy'] : T['combo.legendBars']),
+            modelPlan === null
+              ? h('span', { className: 'up-perf-chip', key: 'combo-tokens' },
+                h('span', { className: 'up-perf-chip-dot up-combo-legend-token' }),
+                T['combo.tokenLegend'],
+              )
+              : h(React.Fragment, null,
+                modelPlan.models.map((model) => h('span', { className: 'up-perf-chip', key: `combo-model-${model.model}`, title: model.model },
+                  h('span', { className: 'up-perf-chip-bar', style: { background: model.color } }),
+                  h('span', { className: 'up-perf-chip-name' }, model.model),
+                )),
+                modelPlan.other === null
+                  ? null
+                  : h('span', { className: 'up-perf-chip', key: 'combo-model-other', title: fill(T['models.other'], { count: modelPlan.other.count }) },
+                    h('span', { className: 'up-perf-chip-bar', style: { background: MODEL_OTHER_COLOR } }),
+                    h('span', { className: 'up-perf-chip-name' }, fill(T['models.other'], { count: modelPlan.other.count })),
+                  ),
+              ),
           ),
-          legend.map(({ provider, index }) => h('span', { className: 'up-perf-chip', key: provider.provider },
-            h('span', { className: 'up-perf-chip-dot', style: { background: PROVIDER_COLORS[index % PROVIDER_COLORS.length] } }),
-            providerLabel(provider.provider),
-            h('small', null, fill(T['perf.samples'], { count: fmtInt(provider.samples) })),
-          )),
-          h('span', { className: 'up-perf-hint' }, legendHint),
+          h('div', { className: 'up-combo-legend-row' },
+            h('span', { className: 'up-combo-legend-key' }, T['combo.legendLines']),
+            legend.map(({ provider, index }) => h('span', { className: 'up-perf-chip', key: provider.provider, title: provider.provider },
+              h('span', {
+                className: 'up-perf-chip-line',
+                style: { '--up-line-color': PROVIDER_COLORS[index % PROVIDER_COLORS.length] },
+              }),
+              (providerLabels.get(provider.provider) || providerLabel(provider.provider)),
+              h('small', null, fill(T['perf.samples'], { count: fmtInt(provider.samples) })),
+            )),
+            h('span', { className: 'up-perf-hint' }, legendHint),
+          ),
         ),
       )
     }
@@ -2565,6 +2927,7 @@ window.__ModuleLoader__.load({
           : T['combo.emptyRange'],
         earlyText: earlyToday ? T['trend.earlyDay'] : null,
         onReset: selectToday,
+        lifetimeModels: snapshot === null ? [] : snapshot.models,
         lang,
         T,
         delay: 240,
