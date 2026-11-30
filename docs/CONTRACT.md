@@ -116,6 +116,9 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
   - `samples` / `decodeTokens` / `decodeMs`：当日解码窗口口径（同日历日聚合，见下）。
   - `models`：`[{ model, tokens, calls }]`，只含当日 `tokens > 0` 的模型，按 `tokens` 降序、模型名升序；
     `tokens` 为当日该模型的 token 合计，`calls` 为当日该模型全部读数条数；零用量日为 `[]`。
+  - 缓存趋势（Client 侧派生，不新增 Host 字段）：Client 直接使用 `daily[]` 与 `performance.hours[]` 的
+    `input / cacheRead / cacheWrite`，按 `cacheRead / (input + cacheRead + cacheWrite)` 计算命中率；
+    无 Prompt 的时段不画柱，平均值与环比均按计数器加权。
 - `history` 与 `totals` 同源（历史累计，含窗口外），另加：
   - `activeDays`：全历史有 ≥1 条读数（含零 token 读数、不含无时间戳读数）的本地自然日数。
   - `firstDay` / `lastDay`：全历史最早的/最晚的读数日；无数据为 `""`。

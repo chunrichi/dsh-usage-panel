@@ -93,7 +93,7 @@ window.__ModuleLoader__.load({
       'stat.cache': '缓存命中率',
       'stat.calls': '{calls} 次调用',
       'stat.avg': '均次 {avg}',
-      'stat.cacheSub': '缓存读取 {tokens}',
+      'stat.cacheSub': '缓存命中 {tokens}',
       'stat.speedSub': '解码 {decode} · {samples} 次采样',
       'stat.vsPrevDays': '较前 {days} 天',
       'stat.vsPrevDay': '较前一日',
@@ -105,6 +105,29 @@ window.__ModuleLoader__.load({
       'stat.activeAvg': '活跃日均',
       'stat.activeAvgSub': '活跃 {days} 天',
       'stat.noPeak': '暂无峰值',
+      'cache.title': '缓存命中趋势',
+      'cache.hintRange': '每日命中率 · 每柱 100% Prompt 构成 · 近 {days} 天',
+      'cache.hintAll': '每日命中率 · 每柱 100% Prompt 构成 · 最近 {days} 天',
+      'cache.hintDay': '每小时命中率 · 每柱 100% Prompt 构成 · {date}',
+      'cache.avg': '平均',
+      'cache.deltaRange': '较前 {days} 天',
+      'cache.deltaDay': '较前一日',
+      'cache.legendAvg': '平均 {rate}',
+      'cache.rateLegend': '命中率',
+      'cache.read': '缓存命中',
+      'cache.write': '缓存写入',
+      'cache.miss': '未命中',
+      'cache.prompt': 'Prompt 合计',
+      'cache.emptyRange': '该区间暂无缓存命中样本',
+      'cache.emptyDay': '该日暂无缓存命中样本',
+      'cache.loading': '正在统计该日缓存样本…',
+      'cache.noSampleDay': '该日无缓存样本',
+      'cache.noSampleHour': '该小时无缓存样本',
+      'cache.vsAvg': '较均值',
+      'cache.lowSampleNote': '样本少，命中率仅供参考',
+      'cache.a11yRange': '每日缓存命中、缓存写入与未命中的 Prompt 构成柱状图，当前平均命中率 {rate}；可使用左右方向键查看每一天',
+      'cache.a11yDay': '每小时缓存命中、缓存写入与未命中的 Prompt 构成柱状图，当前平均命中率 {rate}；可使用左右方向键查看每小时',
+      'cache.sideTitle': 'Prompt 构成',
       'speed.unit': 'tok/s',
       'unit.tokens': 'tokens',
       'comp.title': 'Token 构成',
@@ -155,6 +178,10 @@ window.__ModuleLoader__.load({
       'trend.earlyDay': '今天刚开始，用量会随时间累积',
       'heat.title': '活跃热力图',
       'heat.hint': '最近 {days} 天 · 点击查看当天',
+      'heat.activeDays': '活跃天',
+      'heat.calls': '次调用',
+      'heat.tokens': 'Token',
+      'heat.peak': '峰值日',
       'heat.less': '少',
       'heat.more': '多',
       'heat.hoverHint': '悬停看当天明细，点击切换为单日视图',
@@ -224,6 +251,29 @@ window.__ModuleLoader__.load({
       'stat.activeAvg': 'Active-day average',
       'stat.activeAvgSub': '{days} active days',
       'stat.noPeak': 'No peak yet',
+      'cache.title': 'Cache hit trend',
+      'cache.hintRange': 'Daily hit rate · 100% prompt makeup per bar · last {days}d',
+      'cache.hintAll': 'Daily hit rate · 100% prompt makeup per bar · last {days}d',
+      'cache.hintDay': 'Hourly hit rate · 100% prompt makeup per bar · {date}',
+      'cache.avg': 'Avg',
+      'cache.deltaRange': 'vs previous {days}d',
+      'cache.deltaDay': 'vs previous day',
+      'cache.legendAvg': 'Avg {rate}',
+      'cache.rateLegend': 'Hit rate',
+      'cache.read': 'Cache read',
+      'cache.write': 'Cache write',
+      'cache.miss': 'Cache miss',
+      'cache.prompt': 'Prompt total',
+      'cache.emptyRange': 'No cache samples in this range',
+      'cache.emptyDay': 'No cache samples that day',
+      'cache.loading': 'Loading that day’s cache samples…',
+      'cache.noSampleDay': 'No cache samples that day',
+      'cache.noSampleHour': 'No cache samples this hour',
+      'cache.vsAvg': 'vs avg',
+      'cache.lowSampleNote': 'Few calls — hit rate is indicative only',
+      'cache.a11yRange': 'Daily prompt-makeup bars for cache read, cache write and cache miss, with a {rate} average hit rate; use the left and right arrow keys to step through days',
+      'cache.a11yDay': 'Hourly prompt-makeup bars for cache read, cache write and cache miss, with a {rate} average hit rate; use the left and right arrow keys to step through hours',
+      'cache.sideTitle': 'Prompt makeup',
       'speed.unit': 'tok/s',
       'unit.tokens': 'tokens',
       'comp.title': 'Token makeup',
@@ -274,6 +324,10 @@ window.__ModuleLoader__.load({
       'trend.earlyDay': 'The day is just starting — usage builds up over time',
       'heat.title': 'Activity',
       'heat.hint': 'Last {days} days · click for a day',
+      'heat.activeDays': 'active days',
+      'heat.calls': 'calls',
+      'heat.tokens': 'tokens',
+      'heat.peak': 'peak day',
       'heat.less': 'Less',
       'heat.more': 'More',
       'heat.hoverHint': 'Hover for details, click to switch to that day',
@@ -373,6 +427,23 @@ window.__ModuleLoader__.load({
     function fmtPct(value, digits) {
       const pct = clamp(Number(value) || 0, 0, 1) * 100
       return `${trimNum(pct, digits === undefined ? 1 : digits)}%`
+    }
+
+    /** Signed percentage-point delta, e.g. `+0.4pp` / `-1.2pp`. */
+    function fmtPp(value) {
+      const pp = (Number(value) || 0) * 100
+      if (Math.abs(pp) < 0.05) return '±0.0pp'
+      return `${pp > 0 ? '+' : '-'}${trimNum(Math.abs(pp), 1)}pp`
+    }
+
+    /**
+     * Cache hit rate of one usage row: `cacheRead / prompt`, or `null` when the
+     * row has no prompt tokens (a gap, not a 0% sample).
+     */
+    function cacheRateOf(row) {
+      if (row === null || row === undefined || typeof row !== 'object') return null
+      const prompt = num(row.input) + num(row.cacheRead) + num(row.cacheWrite)
+      return prompt > 0 ? num(row.cacheRead) / prompt : null
     }
 
     function splitDay(key) {
@@ -1158,10 +1229,14 @@ window.__ModuleLoader__.load({
 .up-heat-cell.is-selected{box-shadow:0 0 0 1.5px var(--dsw-alias-bg-base),0 0 0 2.5px var(--up-out)}
 .up-heat-legend .up-heat-cell{cursor:default}
 .up-heat-cell.is-hover{background:var(--up-accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--up-accent) 22%,transparent)}
-.up-heat-side{display:flex;flex-direction:column;gap:8px;min-width:200px;flex:1;padding-top:2px}
-.up-heat-legend{display:flex;align-items:center;gap:4px;color:var(--dsw-alias-label-secondary);font-size:10.5px}
+.up-heat-side{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:start;gap:8px 18px;min-width:200px;flex:1;padding-top:2px}
+.up-heat-summary{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;width:100%;padding-bottom:8px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 60%,transparent)}
+.up-heat-summary span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.up-heat-summary b{font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-heat-summary small{font-size:10.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-heat-legend{grid-column:1;display:flex;align-items:center;gap:4px;color:var(--dsw-alias-label-secondary);font-size:10.5px;align-self:center}
 .up-heat-legend .up-heat-cell{width:10px;height:10px;animation:none;opacity:1;transform:none;border-radius:2.5px}
-.up-heat-readout{min-height:20px;font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.up-heat-readout{grid-column:2;text-align:right;min-height:20px;font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;align-self:center}
 .up-heat-readout b{color:var(--dsw-alias-label-primary);font-weight:500}
 .up-heat-hint{font-size:11.5px;color:var(--dsw-alias-label-secondary);opacity:.85}
 .up-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--dsw-alias-label-secondary);font-size:11px;padding:2px 4px 0;line-height:1.6}
@@ -1176,7 +1251,7 @@ window.__ModuleLoader__.load({
 .up-sk-stats .up-sk{height:96px}
 .up-sk-grid2{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
 .up-sk-grid2 .up-sk{height:208px}
-.up-sk-heat{height:148px}
+.up-sk-heat{height:200px}
 .up-loading-spin{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--dsw-alias-border-l2);border-top-color:var(--up-accent);animation:up-spin .8s linear infinite}
 .up-empty,.up-error{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:220px;padding:28px;text-align:center}
 .up-empty-art{color:var(--up-accent);opacity:.9;animation:up-bob 3.6s ease-in-out infinite alternate}
@@ -1284,6 +1359,78 @@ window.__ModuleLoader__.load({
 .up-heat-cell.is-outside.is-hover{opacity:1!important}
 @media (max-width:980px){.up-head{align-items:flex-start}.up-head-actions{margin-left:0;width:100%;justify-content:flex-end}.up-seg:not(.up-seg-metric){--up-seg-w:52px}.up-seg-metric{--up-seg-w:60px}}
 @media (max-width:640px){.up-head{position:static;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;padding:2px 2px 0}.up-head:after{display:none}.up-head-actions{justify-content:flex-start}.up-cal{right:-4px;width:min(280px,calc(100vw - 28px))}.up-seg:not(.up-seg-metric){--up-seg-w:46px}.up-seg-metric{--up-seg-w:56px}.up-stat-tag{display:none}}
+/* ---- cache hit trend ---- */
+.up-cache-panel{gap:10px}
+.up-cache-readout{display:inline-flex;align-items:baseline;gap:7px;font-size:11.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.up-cache-readout-value{font-size:15px;font-weight:600;color:var(--dsw-alias-label-primary);letter-spacing:-.01em}
+.up-cache-readout-value .up-num{font-weight:600}
+.up-cache-delta{display:inline-flex;align-items:baseline;gap:2px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:500;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}
+.up-cache-delta.is-up{color:var(--up-m2);background:color-mix(in srgb,var(--up-m2) 10%,transparent)}
+.up-cache-delta.is-down{color:var(--up-warn);background:color-mix(in srgb,var(--up-warn) 10%,transparent)}
+.up-cache-delta-arrow{font-size:9px;line-height:1}
+.up-cache-delta-label{font-size:10.5px;opacity:.8;white-space:nowrap}
+.up-cache-panel-body{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:20px;align-items:stretch;min-width:0}
+.up-cache-plot{position:relative;min-height:212px;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.up-cache-chart{margin-top:0}
+.up-cache-legend{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding-top:7px;font-size:11px;color:var(--dsw-alias-label-secondary)}
+.up-cache-legend .up-perf-chip{font-size:11px}
+.up-cache-legend-dash{width:16px;height:0;border-top:1.5px dashed var(--dsw-alias-label-secondary);opacity:.7;flex:none}
+.up-cache-legend-swatch{width:9px;height:9px;border-radius:2.5px;flex:none}
+.up-cache-side{display:flex;flex-direction:column;gap:7px;padding:2px 0 0 20px;border-left:1px solid var(--dsw-alias-border-l1);min-width:0}
+.up-cache-side-title{font-size:10px;letter-spacing:.03em;color:var(--dsw-alias-label-secondary);opacity:.8}
+.up-cache-kv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:7px;font-size:11.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.up-cache-kv-label{display:inline-flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.up-cache-kv-dot{width:7px;height:7px;border-radius:2px;flex:none}
+.up-cache-kv-value{color:var(--dsw-alias-label-primary);text-align:right;white-space:nowrap}
+.up-cache-kv-share{width:44px;text-align:right;white-space:nowrap}
+.up-cache-side-foot{margin-top:auto;padding-top:9px;border-top:1px solid var(--dsw-alias-border-l1);font-size:10.5px;color:var(--dsw-alias-label-secondary);line-height:1.65;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.up-cache-side-foot b{color:var(--dsw-alias-label-primary);font-weight:500;font-variant-numeric:tabular-nums}
+.up-cache-empty{min-height:212px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--dsw-alias-label-secondary);font-size:12px;text-align:center;padding:0 12px}
+.up-cache-bar-seg{transition:opacity .16s ease}
+.up-cache-active-bar{fill:none;stroke:var(--up-accent);stroke-width:1;opacity:.45;pointer-events:none}
+.up-cache-rate{fill:none;stroke:var(--dsw-alias-label-primary);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+.up-cache-rate-dot{fill:var(--dsw-alias-bg-layer-1);stroke:var(--dsw-alias-label-primary);stroke-width:1.4;opacity:.85}
+.up-cache-rate-dot.is-active{fill:var(--dsw-alias-label-primary);stroke:var(--dsw-alias-bg-layer-1);stroke-width:1.6;opacity:1}
+.up-cache-avg{stroke:var(--dsw-alias-label-secondary);stroke-width:1;stroke-dasharray:4 4;opacity:.5}
+.up-cache-tip{width:max-content;max-width:260px;min-width:196px}
+.up-cache-tip-head{display:flex;align-items:baseline;gap:6px;margin:3px 0 4px}
+.up-cache-tip-rate{font-size:16px;font-weight:600;color:var(--dsw-alias-label-primary);letter-spacing:-.01em}
+.up-cache-tip-label{font-size:10px;color:var(--dsw-alias-label-secondary)}
+.up-cache-tip-note{color:var(--up-warn);font-size:10px;line-height:1.35;margin:-1px 0 3px}
+.up-cache-tip-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;gap:7px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.up-cache-tip-dot{width:7px;height:7px;border-radius:2px;flex:none}
+.up-cache-tip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.up-cache-tip-value{color:var(--dsw-alias-label-primary);text-align:right;white-space:nowrap}
+.up-cache-tip-value small{color:var(--dsw-alias-label-secondary);font-size:10px}
+.up-cache-tip-sep{height:1px;margin:6px -2px;background:var(--dsw-alias-border-l1);opacity:.7}
+.up-cache-tip-foot{display:flex;justify-content:space-between;gap:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.up-cache-tip-empty{padding:2px 0 1px;color:var(--dsw-alias-label-secondary)}
+.up-cache-tip.is-right{transform:translate(-100%,-100%)}
+.up-cache-tip.is-left{transform:translate(0,-100%)}
+.up-cache-tip.is-below{transform:translate(-50%,0)}
+.up-cache-tip.is-right.is-below{transform:translate(-100%,0)}
+.up-cache-tip.is-left.is-below{transform:translate(0,0)}
+.up-cache-tip.is-side-right{transform:translate(14px,-50%)}
+.up-cache-tip.is-side-left{transform:translate(calc(-100% - 14px),-50%)}
+.up-sk-cache{height:266px}
+@media (max-width:900px){
+  .up-cache-panel-body{grid-template-columns:1fr;gap:12px}
+  .up-cache-side{border-left:0;border-top:1px solid var(--dsw-alias-border-l1);padding:12px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+  .up-cache-side-title{grid-column:1/-1}
+  .up-cache-side-foot{grid-column:1/-1;margin-top:2px}
+}
+@media (max-width:640px){
+  .up-cache-readout{gap:5px}
+  .up-cache-delta-label{display:none}
+  .up-cache-side{grid-template-columns:1fr}
+  .up-cache-legend{gap:6px 10px}
+  .up-cache-plot,.up-cache-empty{min-height:232px}
+  .up-heat-summary{grid-template-columns:1fr 1fr}
+  .up-heat-side{grid-template-columns:1fr}
+  .up-heat-summary{grid-column:1}
+  .up-heat-legend{grid-column:1}
+  .up-heat-readout{grid-column:1;text-align:left}
+}
 `
 
     // ------------------------------------------------------------- primitives
@@ -1612,6 +1759,384 @@ window.__ModuleLoader__.load({
         path += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${to.x.toFixed(2)} ${clampY(to.y).toFixed(2)}`
       }
       return path
+    }
+
+    /** Low-sample threshold for the weighted previous-period delta. */
+    const CACHE_LOW_SAMPLE = 3
+
+    /**
+     * Cache makeup trend: each day (range scopes) or hour (single-day scope) is
+     * one full-height bar split into cache read / cache write / cache miss, so
+     * the read-to-miss boundary is the hit rate and a low-volume 50% day cannot
+     * flatten the whole y axis. A dashed line marks the scope's weighted average.
+     * Hover and arrow keys expose the exact counters behind one bar.
+     */
+    function CacheHitChart(props) {
+      const { rows, xKind, average, lastVisible, day, todayKey, lang, T } = props
+      const [wrapRef, width] = useMeasuredWidth()
+      const [hover, setHover] = useState(-1)
+      const HEIGHT = 188
+      const PAD = { top: 16, right: 14, bottom: 24, left: 44 }
+      const innerWidth = Math.max(80, width - PAD.left - PAD.right)
+      const innerHeight = HEIGHT - PAD.top - PAD.bottom
+      const isHour = xKind === 'hour'
+      const count = Array.isArray(rows) ? rows.length : 0
+      const last = Number.isFinite(lastVisible) ? clamp(Math.round(lastVisible), -1, count - 1) : count - 1
+
+      const xOf = useCallback((index) => {
+        if (isHour) return PAD.left + (clamp(index, 0, 23) / 23) * innerWidth
+        return PAD.left + (count <= 1 ? 0.5 : clamp(index, 0, count - 1) / (count - 1)) * innerWidth
+      }, [isHour, count, innerWidth])
+      const yOf = useCallback((rate) => PAD.top + innerHeight * (1 - clamp(Number(rate) || 0, 0, 1)), [innerHeight])
+
+      const ticks = [0, 0.5, 1]
+      const tickIndices = isHour
+        ? [0, 6, 12, 18, 23]
+        : [...new Set([0, Math.round((count - 1) / 3), Math.round(((count - 1) * 2) / 3), count - 1])]
+      const currentHour = isHour && day === todayKey && typeof todayKey === 'string' && todayKey !== '' ? new Date().getHours() : -1
+      const maxIndex = isHour ? Math.max(0, last) : Math.max(0, count - 1)
+      const activeIndex = hover >= 0 && hover <= maxIndex && hover < count ? hover : -1
+      const activeRow = activeIndex >= 0 ? rows[activeIndex] : null
+
+      const handlePointer = (event) => {
+        const element = wrapRef.current
+        if (element === null || count === 0) return
+        const rect = element.getBoundingClientRect()
+        const ratio = clamp((event.clientX - rect.left - PAD.left) / innerWidth, 0, 1)
+        const index = isHour
+          ? clamp(Math.round(ratio * 23), 0, Math.max(0, last))
+          : clamp(Math.round(ratio * Math.max(0, count - 1)), 0, count - 1)
+        setHover((current) => (current === index ? current : index))
+      }
+      const handleKey = (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+        event.preventDefault()
+        const direction = event.key === 'ArrowRight' ? 1 : -1
+        setHover((current) => {
+          const base = current < 0 ? (direction > 0 ? -1 : maxIndex + 1) : current
+          return clamp(base + direction, 0, maxIndex)
+        })
+      }
+
+      const step = isHour ? innerWidth / 23 : count <= 1 ? innerWidth : innerWidth / (count - 1)
+      const barWidth = Math.max(2, Math.min(18, step * (isHour ? 0.55 : 0.66)))
+      // Dots only when they have room to breathe; dense series keep the line.
+      const showRateDots = count <= 90 && step >= 8
+      const sideTip = width >= 560
+      const activeRatio = activeIndex >= 0 ? xOf(activeIndex) / Math.max(1, width) : 0.5
+      const tipSide = sideTip ? (activeRatio > 0.55 ? ' is-side-left' : ' is-side-right') : ''
+      const tipTop = activeRow === null || activeRow.rate === null
+        ? PAD.top + 20
+        : sideTip
+          ? clamp(yOf(activeRow.rate), 84, HEIGHT - 84)
+          : (yOf(activeRow.rate) < 140 ? yOf(activeRow.rate) + 12 : yOf(activeRow.rate) - 10)
+      const tipLeft = sideTip
+        ? xOf(activeIndex)
+        : clamp(xOf(activeIndex), 140, Math.max(140, width - 140))
+      const tipBelow = !sideTip && (activeRow === null || activeRow.rate === null || yOf(activeRow.rate) < 104)
+
+      const tooltipRow = (label, value, share, color) => h('div', { className: 'up-cache-tip-row' },
+        h('span', { className: 'up-cache-tip-dot', style: { background: color } }),
+        h('span', { className: 'up-cache-tip-name' }, label),
+        h('span', { className: 'up-cache-tip-value' }, value, share === null ? null : h('small', null, ` · ${share}`)),
+      )
+
+      const bars = []
+      for (let index = 0; index <= last && index < count; index += 1) {
+        const row = rows[index]
+        if (row === null || row === undefined || !(num(row.prompt) > 0)) continue
+        const prompt = num(row.prompt)
+        const readHeight = innerHeight * clamp(num(row.cacheRead) / prompt, 0, 1)
+        const writeHeight = innerHeight * clamp(num(row.cacheWrite) / prompt, 0, 1)
+        const inputHeight = Math.max(0, innerHeight - readHeight - writeHeight)
+        const bottom = PAD.top + innerHeight
+        const left = xOf(index) - barWidth / 2
+        const dim = activeIndex >= 0 && index !== activeIndex
+        const opacity = dim ? 0.52 : 1
+        let offset = 0
+        const segments = []
+        if (readHeight > 0) {
+          segments.push(h('rect', {
+            key: `cache-read-${index}`,
+            className: 'up-cache-bar-seg',
+            x: left,
+            y: bottom - offset - readHeight,
+            width: barWidth,
+            height: readHeight,
+            rx: Math.min(1.5, barWidth / 2),
+            style: { fill: 'var(--up-3)', opacity },
+          }))
+          offset += readHeight
+        }
+        if (writeHeight > 0) {
+          segments.push(h('rect', {
+            key: `cache-write-${index}`,
+            className: 'up-cache-bar-seg',
+            x: left,
+            y: bottom - offset - writeHeight,
+            width: barWidth,
+            height: writeHeight,
+            rx: 0,
+            style: { fill: 'var(--up-2)', opacity },
+          }))
+          offset += writeHeight
+        }
+        if (inputHeight > 0) {
+          segments.push(h('rect', {
+            key: `cache-miss-${index}`,
+            className: 'up-cache-bar-seg',
+            x: left,
+            y: PAD.top,
+            width: barWidth,
+            height: inputHeight,
+            rx: Math.min(1.5, barWidth / 2),
+            style: { fill: 'var(--up-warn)', opacity },
+          }))
+        }
+        bars.push(h('g', { key: `cache-bar-${index}` }, segments))
+        if (index === activeIndex) {
+          bars.push(h('rect', {
+            key: `cache-active-${index}`,
+            className: 'up-cache-active-bar',
+            x: left - 1,
+            y: PAD.top,
+            width: barWidth + 2,
+            height: innerHeight,
+            rx: 3,
+          }))
+        }
+      }
+
+      // The hit-rate line traces the read/miss boundary of each bar; gaps (no
+      // prompt tokens) break it instead of drawing a fake 0%.
+      const rateSegments = []
+      let rateSegment = null
+      for (let index = 0; index <= last && index < count; index += 1) {
+        const row = rows[index]
+        const prompt = row === null || row === undefined ? 0 : num(row.prompt)
+        if (!(prompt > 0)) {
+          rateSegment = null
+          continue
+        }
+        if (rateSegment === null) {
+          rateSegment = []
+          rateSegments.push(rateSegment)
+        }
+        rateSegment.push({
+          index,
+          x: xOf(index),
+          y: PAD.top + innerHeight - innerHeight * clamp(num(row.cacheRead) / prompt, 0, 1),
+        })
+      }
+
+      return h('div', {
+        className: 'up-chart up-cache-chart',
+        ref: wrapRef,
+        role: 'img',
+        tabIndex: 0,
+        'aria-label': fill(T[isHour ? 'cache.a11yDay' : 'cache.a11yRange'], { rate: fmtPct(average, 1) }),
+        onPointerMove: (event) => {
+          if (event.pointerType === 'touch') return
+          handlePointer(event)
+        },
+        onPointerLeave: () => setHover(-1),
+        onBlur: () => setHover(-1),
+        onKeyDown: handleKey,
+      },
+        h('svg', { viewBox: `0 0 ${width} ${HEIGHT}`, width: '100%', 'aria-hidden': true },
+          ticks.map((value, index) => h('g', { key: `cache-grid-${index}` },
+            h('line', { className: 'up-chart-grid', x1: PAD.left, x2: width - PAD.right, y1: yOf(value), y2: yOf(value) }),
+            h('text', { className: 'up-chart-axis', x: PAD.left - 8, y: yOf(value), textAnchor: 'end', dominantBaseline: 'middle' }, fmtPct(value, 0)),
+          )),
+          bars,
+          h('line', {
+            className: 'up-cache-avg',
+            x1: PAD.left,
+            x2: width - PAD.right,
+            y1: yOf(average),
+            y2: yOf(average),
+          }),
+          rateSegments.map((segment, segmentIndex) => {
+            if (segment.length < 2) return null
+            const d = segment.map((point, pointIndex) => `${pointIndex === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
+            return h('path', { key: `cache-rate-${segmentIndex}`, className: 'up-cache-rate up-chart-draw', d, pathLength: 1 })
+          }),
+          showRateDots
+            ? rateSegments.map((segment) => segment.map((point) => h('circle', {
+              key: `cache-rate-dot-${point.index}`,
+              className: 'up-cache-rate-dot',
+              cx: point.x,
+              cy: point.y,
+              r: 2,
+            })))
+            : null,
+          activeRow !== null && num(activeRow.prompt) > 0
+            ? h('circle', {
+              className: 'up-cache-rate-dot is-active',
+              cx: xOf(activeIndex),
+              cy: PAD.top + innerHeight - innerHeight * clamp(num(activeRow.cacheRead) / num(activeRow.prompt), 0, 1),
+              r: 3,
+            })
+            : null,
+          currentHour >= 0 ? h('g', null,
+            h('line', { className: 'up-chart-now', x1: xOf(currentHour), x2: xOf(currentHour), y1: PAD.top, y2: PAD.top + innerHeight }),
+            h('text', { className: 'up-chart-now-label', x: xOf(currentHour) + 4, y: PAD.top - 5 }, T['scope.today']),
+          ) : null,
+          tickIndices.map((index) => {
+            if (isHour) {
+              return h('text', {
+                key: `cache-x-${index}`,
+                className: 'up-chart-axis',
+                x: xOf(index),
+                y: HEIGHT - 6,
+                textAnchor: index === 0 ? 'start' : index === 23 ? 'end' : 'middle',
+              }, `${String(index).padStart(2, '0')}:00`)
+            }
+            const row = rows[index]
+            const key = row === undefined || row === null ? '' : row.d
+            if (key === '') return null
+            return h('text', {
+              key: `cache-x-${index}`,
+              className: 'up-chart-axis',
+              x: xOf(index),
+              y: HEIGHT - 6,
+              textAnchor: index === 0 ? 'start' : index === count - 1 ? 'end' : 'middle',
+            }, shortDate(key, lang))
+          }),
+          h('rect', { className: 'up-chart-hit', x: PAD.left, y: PAD.top, width: innerWidth, height: innerHeight }),
+        ),
+        activeIndex >= 0 && activeRow !== null
+          ? h('div', {
+            className: `up-chart-tip up-cache-tip${tipSide}${tipBelow ? ' is-below' : ''}`,
+            style: { left: `${tipLeft}px`, top: `${tipTop}px` },
+          },
+            h('div', { className: 'up-chart-tip-day' },
+              isHour ? `${hourRangeOf(activeIndex)} · ${fullDate(day, lang)}` : fullDate(activeRow.d, lang)),
+            activeRow.rate === null
+              ? h('div', { className: 'up-cache-tip-empty' }, isHour ? T['cache.noSampleHour'] : T['cache.noSampleDay'])
+              : h(React.Fragment, null,
+                h('div', { className: 'up-cache-tip-head' },
+                  h('span', { className: 'up-cache-tip-rate' }, fmtPct(activeRow.rate, 1)),
+                  h('span', { className: 'up-cache-tip-label' }, T['comp.hitRate']),
+                ),
+                activeRow.calls > 0 && activeRow.calls < CACHE_LOW_SAMPLE
+                  ? h('div', { className: 'up-cache-tip-note' }, T['cache.lowSampleNote'])
+                  : null,
+                tooltipRow(T['cache.read'], fmtTokens(activeRow.cacheRead, lang), fmtPct(activeRow.rate, 0), 'var(--up-3)'),
+                tooltipRow(T['cache.write'], fmtTokens(activeRow.cacheWrite, lang), fmtPct(activeRow.prompt > 0 ? activeRow.cacheWrite / activeRow.prompt : 0, 0), 'var(--up-2)'),
+                tooltipRow(T['cache.miss'], fmtTokens(activeRow.input, lang), fmtPct(activeRow.prompt > 0 ? activeRow.input / activeRow.prompt : 0, 0), 'var(--up-warn)'),
+                h('div', { className: 'up-cache-tip-sep' }),
+                h('div', { className: 'up-cache-tip-foot' },
+                  h('span', null, `${T['cache.prompt']} ${fmtTokens(activeRow.prompt, lang)}`),
+                  h('span', null, fill(T['trend.calls'], { calls: fmtInt(activeRow.calls) })),
+                ),
+                h('div', { className: 'up-cache-tip-foot' },
+                  h('span', null, T['cache.vsAvg']),
+                  h('span', null, fmtPp(activeRow.rate - average)),
+                ),
+              ),
+          )
+          : null,
+      )
+    }
+
+    /**
+     * Cache-efficiency panel: scope average + weighted previous-period delta on
+     * the header, a hit-rate trend, and the prompt makeup on the right. The data
+     * comes from the daily rows / hourly buckets the board already loads.
+     */
+    function CacheTrendPanel(props) {
+      const {
+        rows, xKind, usage, average, delta, hint, loading, emptyText, earlyText,
+        lastVisible, day, todayKey, lang, T, delay,
+      } = props
+      const total = usage === null || usage === undefined ? zeroUsage() : usage
+      const prompt = num(total.prompt) || (num(total.input) + num(total.cacheRead) + num(total.cacheWrite))
+      const shareOf = (value) => (prompt > 0 ? num(value) / prompt : 0)
+      const hasSamples = Array.isArray(rows) && rows.some((row) => row !== null && row !== undefined && row.rate !== null)
+      const deltaPp = delta === null ? 0 : Math.abs(delta.pp) * 100
+      const deltaFlat = delta !== null && deltaPp < 0.05
+      const sideRows = [
+        { key: 'read', label: T['cache.read'], value: total.cacheRead, share: shareOf(total.cacheRead), color: 'var(--up-3)' },
+        { key: 'write', label: T['cache.write'], value: total.cacheWrite, share: shareOf(total.cacheWrite), color: 'var(--up-2)' },
+        { key: 'miss', label: T['cache.miss'], value: total.input, share: shareOf(total.input), color: 'var(--up-warn)' },
+      ]
+      let plot = null
+      if (hasSamples) {
+        plot = h(CacheHitChart, { rows, xKind, average, lastVisible, day, todayKey, lang, T })
+      } else if (loading) {
+        plot = h('div', { className: 'up-cache-empty' }, h('span', { className: 'up-loading-spin' }), T['cache.loading'])
+      } else {
+        plot = h('div', { className: 'up-cache-empty' }, earlyText === undefined || earlyText === null ? emptyText : earlyText)
+      }
+      return h('section', {
+        className: 'up-card up-panel up-cache-panel up-rise',
+        style: { '--d': `${delay}ms` },
+        'aria-busy': loading ? true : undefined,
+      },
+        h('div', { className: 'up-panel-head' },
+          h('h2', { className: 'up-panel-title' }, T['cache.title']),
+          h('span', { className: 'up-panel-hint' }, hint),
+          h('span', { className: 'up-spacer' }),
+          h('span', { className: 'up-cache-readout' },
+            h('span', null, T['cache.avg']),
+            h('span', { className: 'up-cache-readout-value' }, h(AnimatedNumber, { value: average, mode: 'pct', lang })),
+            delta === null
+              ? null
+              : h('span', {
+                className: `up-cache-delta${deltaFlat ? '' : delta.pp > 0 ? ' is-up' : ' is-down'}`,
+                title: `${delta.label} ${fmtPp(delta.pp)}`,
+              },
+                deltaFlat ? null : h('span', { className: 'up-cache-delta-arrow', 'aria-hidden': true }, delta.pp > 0 ? '▲' : '▼'),
+                deltaFlat ? '0.0pp' : `${trimNum(deltaPp, 1)}pp`,
+              ),
+            delta === null ? null : h('span', { className: 'up-cache-delta-label' }, delta.label),
+          ),
+        ),
+        h('div', { className: 'up-cache-panel-body' },
+          h('div', { className: 'up-cache-plot' },
+            plot,
+            hasSamples ? h('div', { className: 'up-cache-legend' },
+              h('span', { className: 'up-perf-chip' },
+                h('span', { className: 'up-cache-legend-swatch', style: { background: 'var(--up-3)' } }),
+                T['cache.read'],
+              ),
+              h('span', { className: 'up-perf-chip' },
+                h('span', { className: 'up-cache-legend-swatch', style: { background: 'var(--up-2)' } }),
+                T['cache.write'],
+              ),
+              h('span', { className: 'up-perf-chip' },
+                h('span', { className: 'up-cache-legend-swatch', style: { background: 'var(--up-warn)' } }),
+                T['cache.miss'],
+              ),
+              h('span', { className: 'up-perf-chip' },
+                h('span', { className: 'up-perf-chip-line', style: { '--up-line-color': 'var(--dsw-alias-label-primary)' } }),
+                T['cache.rateLegend'],
+              ),
+              h('span', { className: 'up-perf-chip' },
+                h('span', { className: 'up-cache-legend-dash' }),
+                fill(T['cache.legendAvg'], { rate: fmtPct(average, 1) }),
+              ),
+            ) : null,
+          ),
+          h('aside', { className: 'up-cache-side' },
+            h('div', { className: 'up-cache-side-title' }, T['cache.sideTitle']),
+            sideRows.map((item) => h('div', { className: 'up-cache-kv', key: item.key },
+              h('span', { className: 'up-cache-kv-label' },
+                h('span', { className: 'up-cache-kv-dot', style: { background: item.color } }),
+                item.label,
+              ),
+              h('span', { className: 'up-cache-kv-value' }, fmtTokens(item.value, lang)),
+              h('span', { className: 'up-cache-kv-share' }, fmtPct(item.share, 1)),
+            )),
+            h('div', { className: 'up-cache-side-foot' },
+              h('span', null, `${T['cache.prompt']} `, h('b', null, fmtTokens(prompt, lang))),
+              h('span', { className: 'up-dot' }),
+              h('span', null, fill(T['trend.calls'], { calls: fmtInt(total.calls) })),
+            ),
+          ),
+        ),
+      )
     }
 
     /**
@@ -2213,6 +2738,21 @@ window.__ModuleLoader__.load({
         return { columns, days: windowDays, max }
       }, [daily])
 
+      const summary = useMemo(() => {
+        let activeDays = 0
+        let calls = 0
+        let tokens = 0
+        let peak = null
+        for (const row of layout.days) {
+          const dayTokens = num(row.tokens)
+          if (dayTokens > 0) activeDays += 1
+          calls += num(row.calls)
+          tokens += dayTokens
+          if (dayTokens > 0 && (peak === null || dayTokens > num(peak.tokens))) peak = row
+        }
+        return { activeDays, calls, tokens, peak }
+      }, [layout])
+
       const todayKey = layout.days.length > 0 ? layout.days[layout.days.length - 1].d : ''
       const levelOf = (tokens) => {
         if (!(tokens > 0)) return 0
@@ -2256,6 +2796,14 @@ window.__ModuleLoader__.load({
           { className: 'up-heat-side' },
           h(
             'div',
+            { className: 'up-heat-summary' },
+            h('span', null, h('b', null, fmtInt(summary.activeDays)), h('small', null, T['heat.activeDays'])),
+            h('span', null, h('b', null, fmtInt(summary.calls)), h('small', null, T['heat.calls'])),
+            h('span', null, h('b', null, fmtTokens(summary.tokens, lang)), h('small', null, T['heat.tokens'])),
+            h('span', null, h('b', null, summary.peak === null ? '—' : shortDate(summary.peak.d, lang)), h('small', null, T['heat.peak'])),
+          ),
+          h(
+            'div',
             { className: 'up-heat-legend' },
             h('span', null, T['heat.less']),
             h('div', { className: 'up-heat-cell' }),
@@ -2286,7 +2834,7 @@ window.__ModuleLoader__.load({
       const { usage, hint, lang, T, delay } = props
       const totals = usage === null || usage === undefined ? zeroUsage() : usage
       const segments = [
-        { key: 'input', label: T['comp.input'], hint: T['comp.inputHint'], value: totals.input, color: 'var(--up-4)' },
+        { key: 'input', label: T['comp.input'], hint: T['comp.inputHint'], value: totals.input, color: 'var(--up-warn)' },
         { key: 'cacheRead', label: T['comp.cacheRead'], hint: '', value: totals.cacheRead, color: 'var(--up-3)' },
         { key: 'cacheWrite', label: T['comp.cacheWrite'], hint: '', value: totals.cacheWrite, color: 'var(--up-2)' },
         { key: 'output', label: T['comp.output'], hint: '', value: totals.output, color: 'var(--up-out)' },
@@ -2398,6 +2946,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'up-sk-stats' }, h('div', { className: 'up-sk' }), h('div', { className: 'up-sk' }), h('div', { className: 'up-sk' }), h('div', { className: 'up-sk' }), h('div', { className: 'up-sk' })),
         h('div', { className: 'up-sk-grid2' }, h('div', { className: 'up-sk' }), h('div', { className: 'up-sk' })),
         h('div', { className: 'up-sk up-sk-combo' }),
+        h('div', { className: 'up-sk up-sk-cache' }),
         h('div', { className: 'up-sk up-sk-heat' }),
       )
     }
@@ -2650,6 +3199,75 @@ window.__ModuleLoader__.load({
       const totalTokens = usage.tokens
       const totalCalls = usage.calls
       const cacheRate = usage.cacheHitRate
+
+      // ------------------------------------------------------------ cache trend
+      // The daily rows already carry input / cacheRead / cacheWrite; the hourly
+      // panel only needs the /performance hours bucket for a single day.
+      const cacheHourlyRows = isDay && freshPerf && usablePerf !== null ? usablePerf.hours : null
+      const cacheRows = useMemo(() => {
+        if (!isDay) {
+          return rangeRows.map((row) => {
+            const input = num(row.input)
+            const cacheRead = num(row.cacheRead)
+            const cacheWrite = num(row.cacheWrite)
+            const prompt = input + cacheRead + cacheWrite
+            return {
+              key: row.d,
+              d: row.d,
+              h: -1,
+              calls: num(row.calls),
+              input,
+              cacheRead,
+              cacheWrite,
+              prompt,
+              rate: prompt > 0 ? cacheRead / prompt : null,
+            }
+          })
+        }
+        const byHour = new Map()
+        for (const row of cacheHourlyRows === null ? [] : cacheHourlyRows) {
+          if (row !== null && typeof row === 'object' && typeof row.h === 'number') byHour.set(row.h, row)
+        }
+        const output = []
+        for (let hour = 0; hour < 24; hour += 1) {
+          const found = byHour.get(hour)
+          const input = num(found && found.input)
+          const cacheRead = num(found && found.cacheRead)
+          const cacheWrite = num(found && found.cacheWrite)
+          const prompt = input + cacheRead + cacheWrite
+          output.push({
+            key: `h${hour}`,
+            d: '',
+            h: hour,
+            calls: num(found && found.calls),
+            input,
+            cacheRead,
+            cacheWrite,
+            prompt,
+            rate: prompt > 0 ? cacheRead / prompt : null,
+          })
+        }
+        return output
+      }, [isDay, rangeRows, cacheHourlyRows])
+
+      // Weighted previous-period comparison in percentage points. It is only
+      // shown when both sides have enough calls for the rate to mean something.
+      const cacheDelta = useMemo(() => {
+        if (snapshot === null || usage.calls < CACHE_LOW_SAMPLE) return null
+        if (isDay) {
+          const index = dailyRows.findIndex((row) => row.d === activeDay)
+          if (index <= 0) return null
+          const previous = usageOfDayRow(dailyRows[index - 1])
+          if (previous.prompt <= 0 || previous.calls < CACHE_LOW_SAMPLE) return null
+          return { pp: usage.cacheHitRate - previous.cacheHitRate, label: T['cache.deltaDay'] }
+        }
+        if (scope.days === 0) return null
+        const days = rangeRows.length
+        if (days === 0 || dailyRows.length < days * 2) return null
+        const previous = usageOfDayRows(dailyRows.slice(-days * 2, -days))
+        if (previous.prompt <= 0 || previous.calls < CACHE_LOW_SAMPLE) return null
+        return { pp: usage.cacheHitRate - previous.cacheHitRate, label: fill(T['cache.deltaRange'], { days }) }
+      }, [snapshot, isDay, activeDay, dailyRows, rangeRows, scope.days, usage, T])
       const empty = snapshot !== null && !hasAnyUsage(snapshot)
       const scopeEmpty = snapshot !== null && !empty && usage.calls === 0
       const scopeBadge = snapshot === null ? '' : isDay ? T['scope.dayView'] : scopeLabelOf(scope, snapshot, lang)
@@ -2933,6 +3551,34 @@ window.__ModuleLoader__.load({
         delay: 240,
       })
 
+      // ------------------------------------------------------- cache trend panel
+      const cacheHint = isDay
+        ? fill(T['cache.hintDay'], { date: dayBadge(activeDay, lang) })
+        : scope.days === 0
+          ? fill(T['cache.hintAll'], { days: rangeRows.length })
+          : fill(T['cache.hintRange'], { days: rangeRows.length })
+      const cacheLastVisible = isDay
+        ? (scope.date === todayKey ? new Date().getHours() : 23)
+        : Math.max(0, rangeRows.length - 1)
+      const cacheEarly = isDay && scope.date === todayKey && new Date().getHours() < 1
+      const cachePanel = h(CacheTrendPanel, {
+        rows: cacheRows,
+        xKind: isDay ? 'hour' : 'day',
+        usage,
+        average: usage.cacheHitRate,
+        delta: cacheDelta,
+        hint: cacheHint,
+        loading: isDay && perfLoading,
+        emptyText: isDay ? T['cache.emptyDay'] : T['cache.emptyRange'],
+        earlyText: cacheEarly ? T['trend.earlyDay'] : null,
+        lastVisible: cacheLastVisible,
+        day: activeDay,
+        todayKey,
+        lang,
+        T,
+        delay: 270,
+      })
+
       let body = null
       if (snapshot === null && busy) {
         body = Skeleton()
@@ -2967,7 +3613,8 @@ window.__ModuleLoader__.load({
                 }),
               ),
               combinedPanel,
-              h('section', { className: 'up-card up-panel up-rise', style: { '--d': '270ms' } },
+              cachePanel,
+              h('section', { className: 'up-card up-panel up-rise', style: { '--d': '300ms' } },
                 h('div', { className: 'up-panel-head' },
                   h('h2', { className: 'up-panel-title' }, T['heat.title']),
                   h('span', { className: 'up-panel-hint' }, fill(T['heat.hint'], { days: Math.min(119, dailyRows.length) })),

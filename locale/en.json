@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Token Usage Panel",
-    "description": "A read-only Token usage board for DeepSeek Harness: a global time scope (today / 7 / 30 / 90 days / all, plus an any-day calendar), single-day 24-hour detail, overview cards, input vs. output vs. cache composition, per-model share, activity heatmap, and a dual-axis trend & performance combo chart whose daily / hourly token bars are stacked by model with per-provider speed / first-token medians overlaid (hourly within a day, daily across a range) — all aggregated locally from session logs, with no pricing or account access."
+    "description": "A read-only Token usage board for DeepSeek Harness: a global time scope (today / 7 / 30 / 90 days / all, plus an any-day calendar), single-day 24-hour detail, overview cards, input vs. output vs. cache composition, per-model share, a cache-hit trend panel (weighted average and previous-period delta, with 100% prompt-makeup bars per day / hour), activity heatmap, and a dual-axis trend & performance combo chart whose daily / hourly token bars are stacked by model with per-provider speed / first-token medians overlaid (hourly within a day, daily across a range) — all aggregated locally from session logs, with no pricing or account access."
   }
 }
