@@ -60,6 +60,17 @@ window.__ModuleLoader__.load({
     let activeScope = { kind: DEFAULT_SCOPE.kind, days: DEFAULT_SCOPE.days }
 
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+
+    /** True when the primary input cannot hover (phones, touch tablets). */
+    function hasCoarsePointer() {
+      try {
+        return typeof window !== 'undefined'
+          && typeof window.matchMedia === 'function'
+          && window.matchMedia('(hover: none)').matches
+      } catch {
+        return false
+      }
+    }
     const num = (value) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0)
 
     // ------------------------------------------------------------------ i18n
@@ -185,11 +196,14 @@ window.__ModuleLoader__.load({
       'heat.less': '少',
       'heat.more': '多',
       'heat.hoverHint': '悬停看当天明细，点击切换为单日视图',
+      'heat.tapHint': '点按方格切换为单日视图',
       'heat.detail': '{tokens} tokens · {calls} 次调用',
       'perf.hintLegendDay': '悬浮查看各 provider',
       'perf.hintLegendRange': '悬浮查看当天',
       'perf.hintLegendDayStacked': '悬浮查看各 provider',
       'perf.hintLegendRangeStacked': '悬浮查看当天',
+      'perf.hintTapDay': '点按柱子查看该小时',
+      'perf.hintTapRange': '点按柱子查看当天',
       'perf.tabSpeed': '速度',
       'perf.tabTtft': '首 Token',
       'perf.reset': '回到今天',
@@ -331,11 +345,14 @@ window.__ModuleLoader__.load({
       'heat.less': 'Less',
       'heat.more': 'More',
       'heat.hoverHint': 'Hover for details, click to switch to that day',
+      'heat.tapHint': 'Tap a cell to switch to that day',
       'heat.detail': '{tokens} tokens · {calls} calls',
       'perf.hintLegendDay': 'hover a bar for provider values',
       'perf.hintLegendRange': 'hover a bar for that day',
       'perf.hintLegendDayStacked': 'hover a bar for provider values',
       'perf.hintLegendRangeStacked': 'hover a bar for that day',
+      'perf.hintTapDay': 'tap a bar for that hour',
+      'perf.hintTapRange': 'tap a bar for that day',
       'perf.tabSpeed': 'Speed',
       'perf.tabTtft': 'First token',
       'perf.reset': 'Back to today',
@@ -1205,7 +1222,7 @@ window.__ModuleLoader__.load({
 .up-trend{position:relative}
 .up-trend-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .up-trend-readout{color:var(--dsw-alias-label-secondary);font-size:11.5px;font-variant-numeric:tabular-nums}
-.up-chart{position:relative;width:100%;margin-top:2px;touch-action:pan-y}
+.up-chart{position:relative;width:100%;margin-top:2px;touch-action:pan-y pinch-zoom}
 .up-chart svg{display:block;width:100%;height:auto;overflow:visible}
 .up-chart-axis{fill:var(--dsw-alias-label-secondary);font-size:10px;font-family:inherit}
 .up-chart-grid{stroke:var(--dsw-alias-border-l1);stroke-width:1;stroke-dasharray:3 5}
@@ -1217,28 +1234,31 @@ window.__ModuleLoader__.load({
 .up-chart-tip-day{color:var(--dsw-alias-label-secondary);font-size:10.5px}
 .up-chart-tip-row{display:flex;justify-content:space-between;gap:14px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
 .up-chart-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-secondary);font-size:12px;pointer-events:none}
-.up-heat-wrap{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap}
-.up-heat{display:flex;gap:3px;padding:2px 0}
-.up-heat-col{display:flex;flex-direction:column;gap:3px}
-.up-heat-cell{width:12px;height:12px;border-radius:3px;background:var(--dsw-alias-bg-layer-2);opacity:0;transform:scale(.55);animation:up-cell .4s var(--up-ease) both;animation-delay:min(calc(var(--i) * 3ms),380ms);transition:background-color .16s ease,box-shadow .16s ease;cursor:pointer}
+.up-heat-wrap{display:flex;align-items:flex-start;gap:14px 16px;flex-wrap:wrap;min-width:0}
+.up-heat{display:grid;grid-template-columns:repeat(var(--up-weeks,53),minmax(0,1fr));gap:3px;flex:1 1 0;min-width:0}
+.up-heat-col{display:grid;grid-template-rows:repeat(7,auto);align-content:start;align-items:start;gap:3px;min-width:0}
+.up-heat-cell{width:100%;height:auto;aspect-ratio:1;border-radius:2.5px;background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent);opacity:0;transform:scale(.55);animation:up-cell .4s var(--up-ease) both;animation-delay:min(calc(var(--i) * 2ms),320ms);transition:background-color .16s ease,box-shadow .16s ease;cursor:pointer}
 .up-heat-cell.lv1{background:var(--up-1)}
 .up-heat-cell.lv2{background:var(--up-2)}
 .up-heat-cell.lv3{background:var(--up-3)}
 .up-heat-cell.lv4{background:var(--up-4)}
-.up-heat-cell.is-today{box-shadow:0 0 0 1.5px var(--dsw-alias-bg-base),0 0 0 2.5px var(--up-accent)}
-.up-heat-cell.is-selected{box-shadow:0 0 0 1.5px var(--dsw-alias-bg-base),0 0 0 2.5px var(--up-out)}
+.up-heat-cell.is-today{box-shadow:0 0 0 1px var(--dsw-alias-bg-base),0 0 0 2px var(--up-accent)}
+.up-heat-cell.is-selected{box-shadow:0 0 0 1px var(--dsw-alias-bg-base),0 0 0 2px var(--up-out)}
 .up-heat-legend .up-heat-cell{cursor:default}
-.up-heat-cell.is-hover{background:var(--up-accent)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--up-accent) 22%,transparent)}
-.up-heat-side{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:start;gap:8px 18px;min-width:200px;flex:1;padding-top:2px}
-.up-heat-summary{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;width:100%;padding-bottom:8px;border-bottom:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 60%,transparent)}
+.up-heat-cell.is-hover{background:var(--up-accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--up-accent) 22%,transparent)}
+.up-heat-side{flex:1 1 100%;display:block;min-width:0}
+.up-heat-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;width:100%}
+.up-heat-wrap[data-rail="1"] .up-heat-side{flex:0 0 208px;width:208px}
+.up-heat-wrap[data-rail="1"] .up-heat-summary{grid-template-columns:1fr 1fr}
 .up-heat-summary span{display:flex;flex-direction:column;gap:1px;min-width:0}
-.up-heat-summary b{font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-heat-summary b{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .up-heat-summary small{font-size:10.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.up-heat-legend{grid-column:1;display:flex;align-items:center;gap:4px;color:var(--dsw-alias-label-secondary);font-size:10.5px;align-self:center}
-.up-heat-legend .up-heat-cell{width:10px;height:10px;animation:none;opacity:1;transform:none;border-radius:2.5px}
-.up-heat-readout{grid-column:2;text-align:right;min-height:20px;font-size:12px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;align-self:center}
+.up-heat-foot{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0}
+.up-heat-legend{display:flex;align-items:center;gap:4px;color:var(--dsw-alias-label-secondary);font-size:10.5px}
+.up-heat-legend .up-heat-cell{width:10px;height:10px;aspect-ratio:auto;animation:none;opacity:1;transform:none;border-radius:2.5px}
+.up-heat-readout{min-width:0;min-height:18px;font-size:11.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;text-align:right;line-height:1.5}
 .up-heat-readout b{color:var(--dsw-alias-label-primary);font-weight:500}
-.up-heat-hint{font-size:11.5px;color:var(--dsw-alias-label-secondary);opacity:.85}
+.up-heat-hint{font-size:11px;color:var(--dsw-alias-label-secondary);opacity:.85}
 .up-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--dsw-alias-label-secondary);font-size:11px;padding:2px 4px 0;line-height:1.6}
 .up-foot .up-dot{width:3px;height:3px;border-radius:50%;background:var(--dsw-alias-border-l2)}
 .up-unreadable{color:var(--up-warn)}
@@ -1251,7 +1271,7 @@ window.__ModuleLoader__.load({
 .up-sk-stats .up-sk{height:96px}
 .up-sk-grid2{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
 .up-sk-grid2 .up-sk{height:208px}
-.up-sk-heat{height:200px}
+.up-sk-heat{height:168px}
 .up-loading-spin{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--dsw-alias-border-l2);border-top-color:var(--up-accent);animation:up-spin .8s linear infinite}
 .up-empty,.up-error{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:220px;padding:28px;text-align:center}
 .up-empty-art{color:var(--up-accent);opacity:.9;animation:up-bob 3.6s ease-in-out infinite alternate}
@@ -1317,7 +1337,7 @@ window.__ModuleLoader__.load({
 .up-date-btn:active{transform:scale(.97)}
 .up-date-btn.is-active{background:color-mix(in srgb,var(--up-accent) 12%,transparent);border-color:color-mix(in srgb,var(--up-accent) 42%,transparent);color:var(--up-accent)}
 .up-date-btn svg{width:13px;height:13px;display:block;flex:none}
-.up-cal{position:absolute;right:0;top:calc(100% + 10px);z-index:50;box-sizing:border-box;width:280px;padding:12px 12px 10px;border-radius:14px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-overlay);box-shadow:0 24px 60px -24px rgba(3,20,42,.5),0 2px 8px rgba(3,20,42,.08);animation:up-cal-in .22s var(--up-ease) both;transform-origin:top right}
+.up-cal{position:absolute;right:0;top:calc(100% + 10px);z-index:50;box-sizing:border-box;width:280px;padding:12px 12px 10px;border-radius:14px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-overlay);box-shadow:0 24px 60px -24px rgba(3,20,42,.5),0 2px 8px rgba(3,20,42,.08);animation:up-cal-in .22s var(--up-ease) both;transform-origin:top right;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain}
 @keyframes up-cal-in{from{opacity:0;transform:translate3d(0,-6px,0) scale(.98)}to{opacity:1;transform:none}}
 .up-cal-head{display:flex;align-items:center;gap:6px;padding:1px 1px 8px}
 .up-cal-month{font-size:12.5px;font-weight:600;letter-spacing:.01em}
@@ -1358,7 +1378,7 @@ window.__ModuleLoader__.load({
 .up-heat-cell.is-outside{opacity:.3!important}
 .up-heat-cell.is-outside.is-hover{opacity:1!important}
 @media (max-width:980px){.up-head{align-items:flex-start}.up-head-actions{margin-left:0;width:100%;justify-content:flex-end}.up-seg:not(.up-seg-metric){--up-seg-w:52px}.up-seg-metric{--up-seg-w:60px}}
-@media (max-width:640px){.up-head{position:static;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;padding:2px 2px 0}.up-head:after{display:none}.up-head-actions{justify-content:flex-start}.up-cal{right:-4px;width:min(280px,calc(100vw - 28px))}.up-seg:not(.up-seg-metric){--up-seg-w:46px}.up-seg-metric{--up-seg-w:56px}.up-stat-tag{display:none}}
+@media (max-width:640px){.up-head{position:static;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;padding:2px 2px 0}.up-head:after{display:none}.up-head-actions{justify-content:flex-start;position:relative}.up-date-wrap{position:static}.up-cal{left:0;right:auto;top:calc(100% + 8px);width:min(300px,calc(100vw - 40px));transform-origin:top left}.up-seg:not(.up-seg-metric){--up-seg-w:46px}.up-seg-metric{--up-seg-w:56px}.up-stat-tag{display:none}}
 /* ---- cache hit trend ---- */
 .up-cache-panel{gap:10px}
 .up-cache-readout{display:inline-flex;align-items:baseline;gap:7px;font-size:11.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1425,12 +1445,118 @@ window.__ModuleLoader__.load({
   .up-cache-side{grid-template-columns:1fr}
   .up-cache-legend{gap:6px 10px}
   .up-cache-plot,.up-cache-empty{min-height:232px}
+  .up-heat-side{flex:1 1 100%;width:auto}
   .up-heat-summary{grid-template-columns:1fr 1fr}
-  .up-heat-side{grid-template-columns:1fr}
-  .up-heat-summary{grid-column:1}
-  .up-heat-legend{grid-column:1}
-  .up-heat-readout{grid-column:1;text-align:left}
 }
+/* ---- phone pass: <=480px gets its own compact, touch-first layout ---- */
+@media (max-width:480px){
+  .up-inner{padding:10px 12px calc(24px + env(safe-area-inset-bottom));gap:10px}
+  .up-head{position:static;flex-direction:column;align-items:stretch;gap:6px;padding:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .up-head:after{display:none}
+  .up-title-row{gap:7px}
+  .up-title{font-size:18px}
+  .up-scope-badge{height:19px;padding:0 7px;font-size:10px}
+  .up-sub{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .up-head-actions{margin-left:0;width:100%;display:flex;flex-wrap:wrap;gap:8px}
+  .up-head-actions .up-sync{order:4}
+  .up-scope{order:0;flex:1 1 100%;width:100%;box-sizing:border-box;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+  .up-scope .up-seg-pill{display:none}
+  .up-scope .up-seg-btn{width:auto;height:34px;border-radius:8px;font-size:12.5px}
+  .up-scope .up-seg-btn.is-active{background:var(--dsw-alias-bg-overlay);box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l2),0 1px 2px rgba(3,20,42,.08);font-weight:600}
+  .up-seg-metric .up-seg-btn{height:28px}
+  .up-date-wrap{order:2;flex:1 1 auto;min-width:0}
+  .up-date-btn{box-sizing:border-box;width:100%;height:36px;justify-content:center;font-size:12.5px;padding:0 10px}
+  .up-head-actions>.up-refresh{order:3;height:36px;padding:0 14px;font-size:12.5px}
+  .up-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .up-hero{grid-column:1/-1}
+  .up-stat{padding:11px 12px 10px;gap:3px;border-radius:12px}
+  .up-stat-label{font-size:11.5px;gap:5px}
+  .up-hero .up-num{font-size:27px}
+  .up-stat-value{min-height:0;gap:4px;flex-wrap:wrap}
+  .up-stat-value .up-num{font-size:20px}
+  .up-hero-unit,.up-stat-unit{font-size:10.5px;padding-bottom:2px}
+  .up-stat-sub{font-size:10.5px;white-space:normal;line-height:1.4}
+  .up-hero-meta{font-size:10.5px;gap:8px;white-space:normal;flex-wrap:wrap}
+  .up-gauge-wrap,.up-gauge{width:32px;height:32px}
+  .up-gauge-label{font-size:9px}
+  .up-cache-body{gap:8px}
+  .up-cache-body .up-stat-value .up-num{font-size:19px}
+  .up-delta-big .up-num{font-size:20px}
+  .up-stat-dash{font-size:20px}
+  .up-panel{padding:12px 12px 11px;gap:10px;border-radius:12px}
+  .up-panel-title{font-size:12.5px}
+  .up-panel-hint{font-size:10.5px;line-height:1.45}
+  .up-panel-head{gap:6px}
+  .up-grid2{gap:10px}
+  .up-grid2>.up-panel{min-height:0}
+  .up-stack{height:10px}
+  .up-legend-row{font-size:11.5px;padding:5px 0}
+  .up-model-name{font-size:11.5px}
+  .up-model-value,.up-model-share{font-size:11px}
+  .up-chart{margin-top:0}
+  .up-chart-tip{font-size:11px;padding:7px 9px;min-width:128px}
+  .up-combo-tip{min-width:150px;max-width:228px}
+  .up-cache-tip{min-width:170px;max-width:220px}
+  .up-combo-tip .up-perf-tip-name{max-width:132px}
+  .up-perf-chip-name{max-width:118px}
+  .up-perf-legend{font-size:10.5px;gap:4px;padding-top:2px}
+  .up-combo-legend-row{gap:5px 10px}
+  .up-combo-legend-key{font-size:10px;padding:0 6px;height:16px}
+  .up-cache-panel-body{gap:10px}
+  .up-cache-plot,.up-cache-empty{min-height:200px}
+  .up-cache-side{gap:6px;padding-top:10px}
+  .up-cache-kv{font-size:11px;gap:5px}
+  .up-cache-readout{gap:6px;font-size:11px}
+  .up-cache-readout-value{font-size:14px}
+  .up-cache-legend{gap:5px 10px;font-size:10.5px}
+  .up-heat-wrap{gap:10px}
+  .up-heat{gap:2px}
+  .up-heat-col{gap:2px}
+  .up-heat-cell{position:relative}
+  .up-heat-cell::after{content:"";position:absolute;inset:-3px;border-radius:4px}
+  .up-heat-legend .up-heat-cell{width:11px;height:11px}
+  .up-heat-side{min-width:0;width:100%}
+  .up-heat-summary{grid-template-columns:1fr 1fr;gap:5px 12px}
+  .up-heat-summary b{font-size:11.5px}
+  .up-heat-summary small{font-size:10px}
+  .up-heat-legend{font-size:10px}
+  .up-heat-readout{font-size:11px}
+  .up-heat-foot{flex-wrap:wrap;gap:6px 12px}
+  .up-foot{font-size:10.5px;gap:7px;padding:1px 2px 0}
+  .up-scope-empty{font-size:11.5px;padding:9px 11px;gap:8px}
+  .up-empty,.up-error{min-height:180px;padding:22px 14px}
+  .up-empty-title,.up-error-title{font-size:13px}
+  .up-empty-hint,.up-error-hint{font-size:11.5px}
+  .up-cal{left:0;right:auto;top:calc(100% + 8px);width:min(320px,calc(100vw - 24px));padding:14px 14px 12px;border-radius:16px;transform-origin:top left;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain}
+  .up-cal-month{font-size:13px}
+  .up-cal-nav button{width:32px;height:32px}
+  .up-cal-day{height:38px;font-size:13px;border-radius:9px}
+  .up-cal-week span{line-height:24px;font-size:10.5px}
+  .up-cal-foot{flex-wrap:wrap;gap:8px}
+  .up-cal-foot .up-refresh{height:32px;font-size:12px}
+  .up-cal-hint{font-size:10px}
+  .up-sk-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .up-sk-stats .up-sk{height:84px}
+  .up-sk-stats>:first-child{grid-column:1/-1}
+  .up-sk-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .up-skeleton{gap:10px}
+}
+@media (max-width:339px){
+  .up-scope .up-seg-btn{font-size:11.5px}
+}
+@media (hover:none){
+  .up-stat:hover{transform:none;border-color:var(--dsw-alias-border-l1);box-shadow:none}
+  .up-refresh:hover:not(:disabled),.up-date-btn:hover{background:transparent}
+  .up-date-btn.is-active:hover{background:color-mix(in srgb,var(--up-accent) 12%,transparent);border-color:color-mix(in srgb,var(--up-accent) 42%,transparent);color:var(--up-accent)}
+  .up-cal-day:hover:not(:disabled){background:transparent}
+  .up-cal-day.is-selected:hover{background:var(--up-accent);color:#fff}
+  .up-cal-nav button:hover:not(:disabled){background:transparent;color:var(--dsw-alias-label-secondary)}
+  .up-chart-hit{cursor:default}
+  .up-root button,.up-heat-cell{-webkit-tap-highlight-color:transparent}
+  .up-seg-btn,.up-date-btn,.up-refresh,.up-cal-day,.up-cal-nav button{touch-action:manipulation}
+}
+[data-ds-dark-theme] .up-cal-day.is-selected{color:#04213d}
+[data-ds-dark-theme] .up-cal-day.is-selected:hover{color:#04213d}
 `
 
     // ------------------------------------------------------------- primitives
@@ -1500,7 +1626,7 @@ window.__ModuleLoader__.load({
       const measure = useCallback(() => {
         const element = ref.current
         if (element === null) return
-        const next = Math.max(320, Math.round(element.getBoundingClientRect().width))
+        const next = Math.max(240, Math.round(element.getBoundingClientRect().width))
         setWidth((current) => (Math.abs(current - next) > 2 ? next : current))
       }, [])
       useLayoutEffect(measure, [measure])
@@ -1775,6 +1901,23 @@ window.__ModuleLoader__.load({
       const { rows, xKind, average, lastVisible, day, todayKey, lang, T } = props
       const [wrapRef, width] = useMeasuredWidth()
       const [hover, setHover] = useState(-1)
+      // A tap pins the tooltip on touch screens; an outside tap or any scroll
+      // releases it again so a pinned tip never outlives the gesture.
+      useEffect(() => {
+        const dismiss = (event) => {
+          const element = wrapRef.current
+          if (element === null) return
+          if (event.target instanceof Node && element.contains(event.target)) return
+          setHover(-1)
+        }
+        const onScroll = () => setHover(-1)
+        document.addEventListener('pointerdown', dismiss, true)
+        window.addEventListener('scroll', onScroll, true)
+        return () => {
+          document.removeEventListener('pointerdown', dismiss, true)
+          window.removeEventListener('scroll', onScroll, true)
+        }
+      }, [])
       const HEIGHT = 188
       const PAD = { top: 16, right: 14, bottom: 24, left: 44 }
       const innerWidth = Math.max(80, width - PAD.left - PAD.right)
@@ -1798,15 +1941,18 @@ window.__ModuleLoader__.load({
       const activeIndex = hover >= 0 && hover <= maxIndex && hover < count ? hover : -1
       const activeRow = activeIndex >= 0 ? rows[activeIndex] : null
 
-      const handlePointer = (event) => {
+      const handlePointer = (event, toggle = false) => {
         const element = wrapRef.current
         if (element === null || count === 0) return
         const rect = element.getBoundingClientRect()
-        const ratio = clamp((event.clientX - rect.left - PAD.left) / innerWidth, 0, 1)
+        // The SVG paints at the measured width, but the viewBox keeps a
+        // floor on narrow phones, so map the pointer through the same scale.
+        const scale = width > 0 && rect.width > 0 ? rect.width / width : 1
+        const ratio = clamp(((event.clientX - rect.left) / scale - PAD.left) / innerWidth, 0, 1)
         const index = isHour
           ? clamp(Math.round(ratio * 23), 0, Math.max(0, last))
           : clamp(Math.round(ratio * Math.max(0, count - 1)), 0, count - 1)
-        setHover((current) => (current === index ? current : index))
+        setHover((current) => (toggle && current === index ? -1 : (current === index ? current : index)))
       }
       const handleKey = (event) => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
@@ -1935,11 +2081,21 @@ window.__ModuleLoader__.load({
         role: 'img',
         tabIndex: 0,
         'aria-label': fill(T[isHour ? 'cache.a11yDay' : 'cache.a11yRange'], { rate: fmtPct(average, 1) }),
+        onPointerDown: (event) => {
+          if (event.pointerType !== 'touch') return
+          handlePointer(event, true)
+        },
         onPointerMove: (event) => {
           if (event.pointerType === 'touch') return
           handlePointer(event)
         },
-        onPointerLeave: () => setHover(-1),
+        onPointerLeave: (event) => {
+          if (event.pointerType === 'touch') return
+          setHover(-1)
+        },
+        onPointerCancel: (event) => {
+          if (event.pointerType !== 'mouse') setHover(-1)
+        },
         onBlur: () => setHover(-1),
         onKeyDown: handleKey,
       },
@@ -2061,6 +2217,7 @@ window.__ModuleLoader__.load({
         { key: 'write', label: T['cache.write'], value: total.cacheWrite, share: shareOf(total.cacheWrite), color: 'var(--up-2)' },
         { key: 'miss', label: T['cache.miss'], value: total.input, share: shareOf(total.input), color: 'var(--up-warn)' },
       ]
+      const tapHint = hasCoarsePointer() ? (xKind === 'hour' ? T['perf.hintTapDay'] : T['perf.hintTapRange']) : ''
       let plot = null
       if (hasSamples) {
         plot = h(CacheHitChart, { rows, xKind, average, lastVisible, day, todayKey, lang, T })
@@ -2117,6 +2274,7 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'up-cache-legend-dash' }),
                 fill(T['cache.legendAvg'], { rate: fmtPct(average, 1) }),
               ),
+              tapHint === '' ? null : h('span', { className: 'up-perf-hint' }, tapHint),
             ) : null,
           ),
           h('aside', { className: 'up-cache-side' },
@@ -2150,6 +2308,23 @@ window.__ModuleLoader__.load({
       const { series, xKind, perf, metric, dayOrder, day, todayKey, modelPlan, providerLabels, lang, T } = props
       const [wrapRef, width] = useMeasuredWidth()
       const [hover, setHover] = useState(-1)
+      // A tap pins the tooltip on touch screens; an outside tap or any scroll
+      // releases it again so a pinned tip never outlives the gesture.
+      useEffect(() => {
+        const dismiss = (event) => {
+          const element = wrapRef.current
+          if (element === null) return
+          if (event.target instanceof Node && element.contains(event.target)) return
+          setHover(-1)
+        }
+        const onScroll = () => setHover(-1)
+        document.addEventListener('pointerdown', dismiss, true)
+        window.addEventListener('scroll', onScroll, true)
+        return () => {
+          document.removeEventListener('pointerdown', dismiss, true)
+          window.removeEventListener('scroll', onScroll, true)
+        }
+      }, [])
       const HEIGHT = 248
       const PAD = { top: 18, right: 54, bottom: 24, left: 46 }
       const innerWidth = Math.max(80, width - PAD.left - PAD.right)
@@ -2310,15 +2485,18 @@ window.__ModuleLoader__.load({
           return parts
         })()
 
-      const handlePointer = (event) => {
+      const handlePointer = (event, toggle = false) => {
         const element = wrapRef.current
         if (element === null || count === 0) return
         const rect = element.getBoundingClientRect()
-        const ratio = clamp((event.clientX - rect.left - PAD.left) / innerWidth, 0, 1)
+        // The SVG paints at the measured width, but the viewBox keeps a
+        // floor on narrow phones, so map the pointer through the same scale.
+        const scale = width > 0 && rect.width > 0 ? rect.width / width : 1
+        const ratio = clamp(((event.clientX - rect.left) / scale - PAD.left) / innerWidth, 0, 1)
         const index = isHour
           ? clamp(Math.round(ratio * 23), 0, Math.max(0, lastVisible))
           : clamp(Math.round(ratio * Math.max(0, count - 1)), 0, count - 1)
-        setHover((current) => (current === index ? current : index))
+        setHover((current) => (toggle && current === index ? -1 : (current === index ? current : index)))
       }
       const handleKey = (event) => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
@@ -2384,11 +2562,21 @@ window.__ModuleLoader__.load({
         'aria-label': modelPlan === null
           ? (isHour ? T['combo.a11yHourLegacy'] : T['combo.a11yRangeLegacy'])
           : (isHour ? T['combo.a11yHour'] : T['combo.a11yRange']),
+        onPointerDown: (event) => {
+          if (event.pointerType !== 'touch') return
+          handlePointer(event, true)
+        },
         onPointerMove: (event) => {
           if (event.pointerType === 'touch') return
           handlePointer(event)
         },
-        onPointerLeave: () => setHover(-1),
+        onPointerLeave: (event) => {
+          if (event.pointerType === 'touch') return
+          setHover(-1)
+        },
+        onPointerCancel: (event) => {
+          if (event.pointerType !== 'mouse') setHover(-1)
+        },
         onBlur: () => setHover(-1),
         onKeyDown: handleKey,
       },
@@ -2610,9 +2798,11 @@ window.__ModuleLoader__.load({
         ? `hour:${day}`
         : `day:${Array.isArray(dayOrder) && dayOrder.length > 0 ? `${dayOrder[0]}:${dayOrder[dayOrder.length - 1]}` : rows.length}`
       const loadingText = isDay ? T['perf.loading'] : T['perf.loadingRange']
-      const legendHint = modelPlan !== null
-        ? (isDay ? T['perf.hintLegendDayStacked'] : T['perf.hintLegendRangeStacked'])
-        : (isDay ? T['perf.hintLegendDay'] : T['perf.hintLegendRange'])
+      const legendHint = hasCoarsePointer()
+        ? (isDay ? T['perf.hintTapDay'] : T['perf.hintTapRange'])
+        : modelPlan !== null
+          ? (isDay ? T['perf.hintLegendDayStacked'] : T['perf.hintLegendRangeStacked'])
+          : (isDay ? T['perf.hintLegendDay'] : T['perf.hintLegendRange'])
       const legend = providers
         .map((provider, index) => ({ provider, index }))
         .filter(({ provider }) => (metric === 'ttft' ? provider.ttftSamples > 0 : provider.speedSamples > 0))
@@ -2726,17 +2916,45 @@ window.__ModuleLoader__.load({
     function Heatmap(props) {
       const { daily, lang, T, selectedDay, onSelectDay, rangeFrom, rangeTo } = props
       const [hover, setHover] = useState(-1)
+      const wrapRef = useRef(null)
+      const [wrapWidth, setWrapWidth] = useState(0)
+
+      // The grid spans the card: the week count follows the measured row width
+      // so a full year fits on wide panels while narrow ones keep ~10px cells.
+      useLayoutEffect(() => {
+        const node = wrapRef.current
+        if (node === null) return undefined
+        const read = () => setWrapWidth(node.getBoundingClientRect().width)
+        read()
+        if (typeof ResizeObserver !== 'function') {
+          window.addEventListener('resize', read)
+          return () => window.removeEventListener('resize', read)
+        }
+        const observer = new ResizeObserver(read)
+        observer.observe(node)
+        return () => observer.disconnect()
+      }, [])
 
       const layout = useMemo(() => {
-        const windowDays = (Array.isArray(daily) ? daily : []).slice(-119)
-        if (windowDays.length === 0) return { columns: [], days: [], max: 0 }
-        const lead = weekdayIndex(windowDays[0].d)
-        const cells = new Array(lead).fill(null).concat(windowDays)
+        const all = (Array.isArray(daily) ? daily : []).slice(-365)
+        if (all.length === 0) return { columns: [], days: [], max: 0, weeks: 0, offset: 0 }
+        const width = wrapWidth > 0 ? wrapWidth : 900
+        const rail = width >= 760 ? 224 : 0
+        const minCell = width < 640 ? 11 : 9.2
+        const weeks = clamp(Math.floor((Math.max(0, width - rail) + 3) / (minCell + 3)), 8, 53)
+        // Anchor today at the end of the last column. A history shorter than
+        // the window leaves dim "no data" cells instead of shrinking the grid.
+        const tail = weekdayIndex(all[all.length - 1].d)
+        const total = (weeks - 1) * 7 + tail + 1
+        const windowDays = all.length > total ? all.slice(all.length - total) : all
+        const offset = total - windowDays.length
+        const cells = new Array(total).fill(null)
+        for (let index = 0; index < windowDays.length; index += 1) cells[offset + index] = windowDays[index]
         const columns = []
         for (let index = 0; index < cells.length; index += 7) columns.push(cells.slice(index, index + 7))
         const max = Math.max(1, ...windowDays.map((row) => num(row.tokens)))
-        return { columns, days: windowDays, max }
-      }, [daily])
+        return { columns, days: windowDays, max, weeks, offset }
+      }, [daily, wrapWidth])
 
       const summary = useMemo(() => {
         let activeDays = 0
@@ -2763,16 +2981,19 @@ window.__ModuleLoader__.load({
       let runningIndex = 0
       return h(
         'div',
-        { className: 'up-heat-wrap' },
+        { className: 'up-heat-wrap', ref: wrapRef, 'data-rail': wrapWidth >= 760 ? '1' : '0' },
         h(
           'div',
-          { className: 'up-heat', role: 'img', 'aria-label': fill(T['heat.hint'], { days: layout.days.length }) },
+          { className: 'up-heat', style: { '--up-weeks': layout.weeks || 1 }, role: 'img', 'aria-label': fill(T['heat.hint'], { days: layout.days.length }) },
           layout.columns.map((column, columnIndex) =>
             h(
               'div',
               { className: 'up-heat-col', key: `col-${columnIndex}` },
               column.map((row, rowIndex) => {
-                if (row === null) return h('div', { key: `pad-${columnIndex}-${rowIndex}`, className: 'up-heat-cell', style: { background: 'transparent', boxShadow: 'none', animation: 'none', opacity: 1 } })
+                if (row === null) {
+                  const pending = columnIndex * 7 + rowIndex < layout.offset
+                  return h('div', { key: `pad-${columnIndex}-${rowIndex}`, className: `up-heat-cell${pending ? ' is-outside' : ''}`, style: pending ? undefined : { background: 'transparent', boxShadow: 'none', animation: 'none', opacity: 1 } })
+                }
                 const index = runningIndex
                 runningIndex += 1
                 const level = levelOf(row.tokens)
@@ -2783,8 +3004,14 @@ window.__ModuleLoader__.load({
                   style: { '--i': index },
                   'data-day': row.d,
                   title: `${fullDate(row.d, lang)} · ${fmtTokens(row.tokens, lang)} ${T['unit.tokens']}`,
-                  onMouseEnter: () => setHover(index),
-                  onMouseLeave: () => setHover((current) => (current === index ? -1 : current)),
+                  onPointerEnter: (event) => {
+                    if (event.pointerType === 'touch') return
+                    setHover(index)
+                  },
+                  onPointerLeave: (event) => {
+                    if (event.pointerType === 'touch') return
+                    setHover((current) => (current === index ? -1 : current))
+                  },
                   onClick: onSelectDay === undefined ? undefined : () => onSelectDay(row.d),
                 })
               }),
@@ -2802,6 +3029,10 @@ window.__ModuleLoader__.load({
             h('span', null, h('b', null, fmtTokens(summary.tokens, lang)), h('small', null, T['heat.tokens'])),
             h('span', null, h('b', null, summary.peak === null ? '—' : shortDate(summary.peak.d, lang)), h('small', null, T['heat.peak'])),
           ),
+        ),
+        h(
+          'div',
+          { className: 'up-heat-foot' },
           h(
             'div',
             { className: 'up-heat-legend' },
@@ -2817,7 +3048,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'up-heat-readout' },
             active === null
-              ? h('span', { className: 'up-heat-hint' }, T['heat.hoverHint'])
+              ? h('span', { className: 'up-heat-hint' }, hasCoarsePointer() ? T['heat.tapHint'] : T['heat.hoverHint'])
               : h('span', null,
                 h('b', null, fullDate(active.d, lang)),
                 `　${fill(T['heat.detail'], { tokens: fmtInt(active.tokens), calls: fmtInt(active.calls) })}`,
@@ -3617,7 +3848,7 @@ window.__ModuleLoader__.load({
               h('section', { className: 'up-card up-panel up-rise', style: { '--d': '300ms' } },
                 h('div', { className: 'up-panel-head' },
                   h('h2', { className: 'up-panel-title' }, T['heat.title']),
-                  h('span', { className: 'up-panel-hint' }, fill(T['heat.hint'], { days: Math.min(119, dailyRows.length) })),
+                  h('span', { className: 'up-panel-hint' }, fill(T['heat.hint'], { days: Math.min(365, dailyRows.length) })),
                 ),
                 h(Heatmap, {
                   daily: dailyRows,

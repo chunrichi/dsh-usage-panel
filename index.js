@@ -48,7 +48,7 @@ const WARMUP_DELAY_MS = 4_000
 const CACHE_SYMBOL = Symbol.for('dsh-usage-panel:cache:v3')
 const ROUTES_SYMBOL = Symbol.for('dsh-usage-panel:routes')
 const SCOPED_SERVICES = ['sessionPersistence', 'webServer']
-const CONFIG_DEFAULTS = { historyDays: 182, maxSessions: 800 }
+const CONFIG_DEFAULTS = { historyDays: 365, maxSessions: 800 }
 const CONFIG_MIN = { historyDays: 7, maxSessions: 1 }
 const CONFIG_MAX = { historyDays: 365, maxSessions: 5_000 }
 

@@ -51,7 +51,7 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
     "skipped": 0,
     "retryAt": 0
   },
-  "window": { "days": 182, "from": "2026-04-24", "to": "2026-10-22" },
+  "window": { "days": 365, "from": "2025-10-23", "to": "2026-10-22" },
   "totals": {
     "tokens": 0, "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0,
     "reasoning": 0, "prompt": 0, "calls": 0, "cacheHitRate": 0
@@ -228,7 +228,7 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
   `performanceOf()` 在日折叠里顺手累计小时用量桶与 v3 按小时模型表；`performanceRangeOf()` 单次遍历按 `(day, provider)` 收集 tps/ttft 数组并产出区间 `days` 与全局 `providers`。
 - 路由解析：日模式 / 区间模式共用参数解析；区间用本地日历日序数校验 `from <= to` 与 400 天上限（不受夏令时影响），非法即 400，不进入扫描。
 - 配置（来自 patch 行 `config`，无 Config 导出，做防御式归一化）：
-  - `historyDays`：整数，默认 182，范围 7..365。
+  - `historyDays`：整数，默认 365，范围 7..365。
   - `maxSessions`：整数，默认 800，范围 1..5000。
 - 模块形态：ESM，`export const name = 'dsh-usage-panel'`、`export const inject = []`、`export function apply(ctx, config) {}`。不 import 任何包、不用 `require`。
 - 警告日志全部 `ctx.logger?.warn?.('[dsh-usage-panel] ...', error)` 保护。
@@ -246,7 +246,7 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
       - id: usage-panel
         name: dsh-usage-panel
         config:
-          historyDays: 182
+          historyDays: 365
           maxSessions: 800
   ```
 - `locale/en.json`、`locale/zh.json`：至少 `meta.title` / `meta.description`，写清能力（Token 用量看板：全局时间范围与单日视图、读数条、Token 构成、趋势、模型占比、活跃热力图、提供商性能），不要模板文案。
