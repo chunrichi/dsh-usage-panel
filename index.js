@@ -1,5 +1,5 @@
 /**
- * dsh-usage-panel — Host half.
+ * @chunrichi/dsh-usage-panel — Host half.
  *
  * Aggregates Token usage from this machine's session logs and exposes two
  * read-only JSON routes for the Client panel:
@@ -1346,7 +1346,7 @@ async function handlePerformanceRequest(scope, settings, req, res) {
 
 // --------------------------------------------------------------------- apply
 
-export const name = 'dsh-usage-panel'
+export const name = '@chunrichi/dsh-usage-panel'
 /** Services are acquired through the scoped `ctx.inject` below. */
 export const inject = []
 

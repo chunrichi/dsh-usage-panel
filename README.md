@@ -1,5 +1,6 @@
 # dsh-usage-panel · Token 用量看板
 
+[![npm](https://img.shields.io/npm/v/@chunrichi/dsh-usage-panel)](https://www.npmjs.com/package/@chunrichi/dsh-usage-panel)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![DSH Plugin](https://img.shields.io/badge/DSH-plugin-2563eb)](https://github.com/topics/dsh-plugin)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-compatible-0b7285)](https://github.com/deepseek-ai/deepseek-harness)
@@ -32,28 +33,53 @@ DeepSeek Harness 的本地优先 Token 用量看板插件：侧边栏入口 + �
 
 ## 安装
 
-环境要求：DeepSeek Harness Desktop（Web UI profile），Node.js `>= 20`。仓库自带构建产物、没有 `prepare` 脚本，因此从 GitHub 安装**不需要构建**。
+环境要求：DeepSeek Harness Desktop（Web UI profile），Node.js `>= 20`。仓库自带构建产物、没有 `prepare` 脚本，因此从 npm 或 GitHub 安装都**不需要构建**。
 
-### 方式一：直接从 GitHub 安装（推荐）
+### 方式一：从 npm 安装（推荐）
 
-使用 DSH CLI（在任意目录执行；`web` 换成目标 profile 名）：
+插件以 npm 包发布，包名 `@chunrichi/dsh-usage-panel`。在 Harness 里打开**插件 → 添加插件**，输入：
+
+```
+@chunrichi/dsh-usage-panel
+```
+
+或用 DSH CLI（`web` 换成目标 profile 名）：
+
+```bash
+dsh plugin --profile web add @chunrichi/dsh-usage-panel
+```
+
+- `desktop` 是 Desktop 保留 profile：在应用内安装可立即热应用；用 CLI 操作 desktop 需先完全退出 Desktop，并使用 **Desktop 自带的 CLI**（macOS 路径：`DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`），普通 npm 安装的 `dsh` 会被拒绝（`profile "desktop" is managed exclusively by the Electron application`）。
+- 安装会以 registry spec（如 `@chunrichi/dsh-usage-panel@^1.5.0`）写进 profile 的 `package.json`，并把包名加进 `dsh.profile.bundles`——这正是「更新」按钮生效的前提。**不要**改用 `npm:` 别名、`link:` 或未固定 commit 的 git 地址安装，否则插件页不会提供版本检查。
+- 此前用`github:chunrichi/dsh-usage-panel` 装过旧名字（依赖名为 `dsh-usage-panel`）的，先 `dsh plugin --profile <profile> remove dsh-usage-panel`，再按上面的包名重新安装一次；之后就能用更新按钮升级。
+
+### 更新：插件页一键更新
+
+以 npm 包名安装后，DSH 会把这个 bundle 标为 `update: 'registry'`。作者发布新版本后：
+
+1. 打开**插件 → 已安装插件 → 点开本插件**；
+2. 页面下方的**版本**区块会向 registry 检查一次新版本（也可点**重新检查**）。有新版本时卡片显示**可更新**，详情页头出现**更新到 x.y.z**；
+3. 点**更新**并在确认框里核对来源与版本：DSH 先卸载旧版本，再安装目标版本，并校验它确实声明了 `dsh.bundle`、且 `engines.dsh` / DSH peer 依赖接受当前 DSH；
+4. 启用 HMR 时更新立即生效；未启用时结果提示重启。安装失败会自动清理目标版本并重装旧版本（结果报 `restore`）；删除后安装失败则插件保持未安装，需要手动重装。
+
+限制与说明：
+
+- 只有**第三方、以自身包名从 registry 安装**的 bundle 才有版本区块；`link:` 本地目录、tarball、未固定完整 commit 的 git 安装都没有「更新」按钮。
+- 官方随 DSH 提供的 bundle 跟随 DSH 版本，不走这条路径。
+- 插件的「刷新」按钮和详情页检查都是只读的，不会后台自动安装；版本列表默认显示比已安装版本新的版本（最多 20 个）。
+- 该机制要求 manifest 声明 semver `version` 与 `dsh.bundle`；本包两者都有。未声明 `engines.dsh` 时视为对任意 DSH 版本兼容。
+
+### 方式二：从 GitHub 安装（没有一键更新）
+
+想跟随仓库最新提交、或使用尚未发布到 npm 的改动时：
 
 ```bash
 dsh plugin --profile web add github:chunrichi/dsh-usage-panel
 ```
 
-或在 Harness 的插件管理页 / 交给 Agent 安装（`desktop` profile 推荐这条，可热应用）：
+或在应用内安装 `github:chunrichi/dsh-usage-panel`。git 安装能正常加载，但 DSH 不会为它显示「更新」按钮（以分支/标签保存的 git spec 不可更新）；升级需要先 `dsh plugin --profile web remove @chunrichi/dsh-usage-panel`，再重新安装。
 
-```
-plugin_manager action=install_bundle target=github:chunrichi/dsh-usage-panel
-```
-
-- CLI 会把剩余参数转发到 `$DSH_HOME/profiles/<profile>`，在 profile 目录执行 `pnpm add github:...`；安装成功后自动把 `dsh-usage-panel` 加入该 profile 的 `dsh.profile.bundles`，下次启动生效。
-- `desktop` 是 Desktop 保留 profile：需要完全退出 Desktop 后再执行，并且要用 **Desktop 自带的 CLI**（macOS 路径：`DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`）；用普通 npm 安装的 `dsh` 操作 desktop profile 会被拒绝（`profile "desktop" is managed exclusively by the Electron application`）。在应用内安装则立即热应用、无需退出。
-- 切换版本：先 `dsh plugin --profile web remove dsh-usage-panel`，再重新 `add`。
-- 固定版本可以带 ref：`github:chunrichi/dsh-usage-panel#v1.2.0`。
-
-### 方式二：本地目录安装（改代码时使用）
+### 方式三：本地目录安装（改代码时使用）
 
 ```bash
 git clone https://github.com/chunrichi/dsh-usage-panel.git
@@ -65,7 +91,7 @@ git clone https://github.com/chunrichi/dsh-usage-panel.git
 plugin_manager action=install_bundle target=/absolute/path/to/dsh-usage-panel
 ```
 
-本地目录以 `link:` 依赖接入：修改源码后重新执行一次 `install_bundle` 即可让 Host 半边加载新模块，客户端改动刷新窗口生效。
+本地目录以 `link:` 依赖接入：修改源码后重新执行一次 `install_bundle` 即可让 Host 半边加载新模块，客户端改动刷新窗口生效。以 `link:` 接入的副本没有版本区块，插件页的「更新」只对 registry 安装生效。
 
 安装后侧边栏面板列表会多出一个看板图标（紧邻「插件」入口）。如果界面还没变化，刷新一次窗口即可加载新的客户端模块。
 
@@ -80,7 +106,9 @@ plugin_manager action=install_bundle target=/absolute/path/to/dsh-usage-panel
 5. 把包名写进 profile 的 `dsh.profile.bundles`，使它成为该 profile 的一层 patch；
 6. 应用内安装会继续热应用 Host 行并刷新客户端 bundle；CLI 只改 profile 文件，因此下次启动生效。
 
-本仓库根目录的 `package.json` 同时声明了 `dsh.bundle.patch`（Host 插件行）与 `dsh.client`（Web 客户端模块），并已提交运行时代码，所以 `github:` 安装即可直接使用。
+更新走的是同一套操作里的另一条路径：`listVersions` 先按注册表计划（调用方指定 → 上次安装该包的 registry → 配置的 registry → 备用源）用 `pnpm view` 找出比已安装新的版本，再逐个读取 `engines` / peer 依赖 / 弃用与 `dsh.bundle` 声明；`updateBundle` 校验目标版本后按 `check → removing → installing → applying` 执行，HMR 下先卸后装、失败回滚，无 HMR 时直接覆盖并提示重启。
+
+本仓库根目录的 `package.json` 同时声明了 `dsh.bundle.patch`（Host 插件行）与 `dsh.client`（Web 客户端模块），并已提交运行时代码，因此无论 npm 还是 git 安装都可直接使用。
 
 ## 入口与交互
 
@@ -132,7 +160,7 @@ plugin_manager action=install_bundle target=/absolute/path/to/dsh-usage-panel
 ```yaml
 - insert:
     - id: usage-panel
-      name: dsh-usage-panel
+      name: "@chunrichi/dsh-usage-panel"
       config:
         historyDays: 365
         maxSessions: 800
@@ -166,11 +194,13 @@ plugin_manager action=install_bundle target=/absolute/path/to/dsh-usage-panel
 无需构建，仓库文件即产物；语法检查：
 
 ```bash
+npm run check
+# 等价于：
 node --check client.js
 node --input-type=module --check < index.js
 ```
 
-Host 侧的接口契约、缓存策略与性能设计记录在 [docs/CONTRACT.md](docs/CONTRACT.md)。改完代码重新执行一次 `install_bundle` 即可让 Host 半边加载新模块；客户端改动刷新窗口生效。
+Host 侧的接口契约、缓存策略与性能设计记录在 [docs/CONTRACT.md](docs/CONTRACT.md)；npm 发布、版本策略与「更新」按钮的生效条件见 [docs/RELEASE.md](docs/RELEASE.md)。改完代码重新执行一次 `install_bundle`（本地路径）即可让 Host 半边加载新模块；客户端改动刷新窗口生效。
 
 ## 许可证
 

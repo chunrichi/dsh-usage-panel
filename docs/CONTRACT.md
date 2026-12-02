@@ -1,6 +1,6 @@
 # 用量看板 bundle · 冻结契约（v3）
 
-包名 `dsh-usage-panel`（本地 bundle，无运行时依赖）。插件的两个半边：
+包名 `@chunrichi/dsh-usage-panel`（可通过 npm 安装的 bundle，无运行时依赖；HTTP 路由沿用历史的 `/dsh-usage-panel/...` 前缀，改名不影响既有客户端）。插件的两个半边：
 
 - Host 半边 `index.js`：读取本机会话日志，聚合 Token 用量，提供两个只读 JSON 路由。
 - Client 半边 `client.js`：侧边栏 `sidebar.panellist` 入口 + `main` 主面板页面（Lead 编写）。
@@ -230,21 +230,21 @@ GET|HEAD /dsh-usage-panel/performance?from=YYYY-MM-DD&to=YYYY-MM-DD
 - 配置（来自 patch 行 `config`，无 Config 导出，做防御式归一化）：
   - `historyDays`：整数，默认 365，范围 7..365。
   - `maxSessions`：整数，默认 800，范围 1..5000。
-- 模块形态：ESM，`export const name = 'dsh-usage-panel'`、`export const inject = []`、`export function apply(ctx, config) {}`。不 import 任何包、不用 `require`。
+- 模块形态：ESM，`export const name = '@chunrichi/dsh-usage-panel'`、`export const inject = []`、`export function apply(ctx, config) {}`。不 import 任何包、不用 `require`。
 - 警告日志全部 `ctx.logger?.warn?.('[dsh-usage-panel] ...', error)` 保护。
 
 ## 5. 打包与展示资源
 
-- `package.json`：`name: "dsh-usage-panel"`，`private: true`，`type: "module"`；`version` 由 release 步骤维护（v2 面板目标 `1.1.0`，实际以 `package.json` 为准）；
+- `package.json`：`name: "@chunrichi/dsh-usage-panel"`，`type: "module"`，`publishConfig.access: "public"`；`version` 由 release 步骤维护（以 `package.json` 为准）；
   `exports` = `".": "./index.js"`、`"./client": "./client.js"`、`"./cordis.patch.yml"`、`"./locale/*.json"`、`"./icon": "./icon.svg"`、`"./package.json"`；
-  `files` 覆盖 index.js、client.js、cordis.patch.yml、locale/*.json、icon.svg、README.md、CHANGELOG.md；
+  `files` 覆盖 index.js、client.js、cordis.patch.yml、locale/*.json、icon.svg、README.md、CHANGELOG.md、docs/screenshots/*.png（README 图片在插件详情页需要随包发布）；
   `dsh.bundle.patch: "./cordis.patch.yml"`；
   `dsh.client: { "platform": "web", "immediately": true, "inject": ["@deepseek-ai/dsh-client-ui-layout", "@deepseek-ai/dsh-client-locale"] }`。
 - `cordis.patch.yml`：
   ```yaml
   - insert:
       - id: usage-panel
-        name: dsh-usage-panel
+        name: "@chunrichi/dsh-usage-panel"
         config:
           historyDays: 365
           maxSessions: 800

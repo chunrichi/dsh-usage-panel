@@ -1,5 +1,5 @@
 /**
- * dsh-usage-panel — Client half.
+ * @chunrichi/dsh-usage-panel — Client half.
  *
  * Registers two surfaces into the live slot table:
  *   - `sidebar.panellist` (list, id = PANEL_ID): the sidebar entry, placed at
@@ -18,14 +18,14 @@
  * `prefers-reduced-motion: reduce`.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-usage-panel',
+  id: '@chunrichi/dsh-usage-panel',
   factory(require) {
     const React = require('react')
     const h = React.createElement
     const { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } = React
 
     /** Bundle identity and the two panel coordinates. */
-    const PACKAGE_ID = 'dsh-usage-panel'
+    const PACKAGE_ID = '@chunrichi/dsh-usage-panel'
     const PANEL_ID = 'usage-panel'
     const ROUTE = '/dsh-usage-panel/snapshot'
     const PERF_ROUTE = '/dsh-usage-panel/performance'
