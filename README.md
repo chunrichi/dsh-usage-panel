@@ -4,7 +4,7 @@
 [![DSH Plugin](https://img.shields.io/badge/DSH-plugin-2563eb)](https://github.com/topics/dsh-plugin)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-compatible-0b7285)](https://github.com/deepseek-ai/deepseek-harness)
 
-DeepSeek Harness 的本地优先 Token 用量看板插件：侧边栏入口 + 整页看板，顶部一条**全局时间作用域**（今日 / 7 天 / 30 天 / 90 天 / 全部，以及任意一天日历），切换后整块看板一起跟随。新增**缓存命中趋势**，按日 / 按小时查看缓存命中的比例、加权均值与环比。所有数字都由本机会话日志实时聚合，不联网，不读取价格、账户或余额。
+DeepSeek Harness 的本地优先 Token 用量看板插件：侧边栏入口 + 整页看板，顶部一条**全局时间作用域**（今日 / 7 天 / 30 天 / 90 天 / 全部，以及任意一天日历和自定义起止日期区间），切换后整块看板一起跟随。新增**缓存命中趋势**，按日 / 按小时查看缓存命中的比例、加权均值与环比。所有数字都由本机会话日志实时聚合，不联网，不读取价格、账户或余额。
 
 ![用量看板（深色主题 · 近 30 天全局作用域 · 趋势与性能组合图按模型堆叠）](docs/screenshots/dashboard-2026-10-23.png)
 
@@ -12,14 +12,16 @@ DeepSeek Harness 的本地优先 Token 用量看板插件：侧边栏入口 + �
 
 ![缓存命中趋势（深色主题 · 近 7 天；11-22 为 2 次调用的低样本日，命中率 50%）](docs/screenshots/cache-trend-2026-11-28.png)
 
-> **English** — A local-first token-usage dashboard for DeepSeek Harness. It adds a sidebar entry beside *Plugins* and renders a full-page panel with a global time scope (today / 7 / 30 / 90 days / all time, plus an any-day calendar), single-day 24-hour detail, scoped overview cards, token composition, model share, a cache-hit trend (weighted average, previous-period delta, and 100% prompt-makeup bars per day / hour), activity heatmap, and a dual-axis trend & performance chart that stacks daily or hourly token bars by model and overlays per-provider speed / first-token medians (hourly within a day, daily across a range), all in one chart with a shared tooltip. Every number is derived from local session logs: no network calls, no pricing, no account data.
+![自定义日期区间（深色主题 · 11-20 – 11-25；日历弹层切到「范围」，端点实心、区间内浅色底色）](docs/screenshots/custom-range-2026-12-02.png)
+
+> **English** — A local-first token-usage dashboard for DeepSeek Harness. It adds a sidebar entry beside *Plugins* and renders a full-page panel with a global time scope (today / 7 / 30 / 90 days / all time, plus an any-day calendar and a custom start–end range), single-day 24-hour detail, scoped overview cards, token composition, model share, a cache-hit trend (weighted average, previous-period delta, and 100% prompt-makeup bars per day / hour), activity heatmap, and a dual-axis trend & performance chart that stacks daily or hourly token bars by model and overlays per-provider speed / first-token medians (hourly within a day, daily across a range), all in one chart with a shared tooltip. Every number is derived from local session logs: no network calls, no pricing, no account data.
 
 ## 功能
 
 | 区域 | 内容 |
 |---|---|
-| **时间作用域** | 顶部 sticky 作用域条：`今日 / 7 天 / 30 天 / 90 天 / 全部`，以及「日期」按钮打开的自绘月历（任意一天）。切换后下面所有面板一起跟随，作用域在面板切走再切回时保留 |
-| **读数条** | 5 张卡随作用域变化：区间 = 近 N 天 Token / 较前 N 天 / 峰值单日 / 区间加权输出速度 / 区间缓存命中率；单日 = 当日 Token / 较前一日 / 峰值时段 / 当日速度 / 当日命中率；全部 = Token 总量 / 活跃日均 / 全历史峰值单日 / 全历史速度 / 全历史命中率 |
+| **时间作用域** | 顶部 sticky 作用域条：`今日 / 7 天 / 30 天 / 90 天 / 全部`，以及「日期 / 范围」按钮打开的自绘月历——固定区间下默认进入「范围」，先点开始再点结束（跨月可选），也可一键切到「单日」挑任意一天。切换后下面所有面板一起跟随，作用域在面板切走再切回时保留 |
+| **读数条** | 5 张卡随作用域变化：区间（近 N 天或自定义起止日）= 区间 Token / 较前等长区间 / 峰值单日 / 区间加权输出速度 / 区间缓存命中率；单日 = 当日 Token / 较前一日 / 峰值时段 / 当日速度 / 当日命中率；全部 = Token 总量 / 活跃日均 / 全历史峰值单日 / 全历史速度 / 全历史命中率 |
 | **Token 构成** | 输入（未命中缓存）/ 缓存命中 / 缓存写入 / 输出的堆叠比例条与逐项计数、占比，hint 标注当前作用域 |
 | **模型占比** | 当前作用域按 Token 降序的模型份额，含 provider 标签与份额条；区间与单日使用快照的按日模型表 |
 | **缓存命中趋势** | 区间按本地日、单日按本地小时的 **100% Prompt 构成柱**：缓存命中 / 缓存写入 / 未命中同高堆叠，命中段上沿即命中率；顶部给出作用域加权平均命中率与「较前 N 天 / 较前一日」百分点变化，右侧列出三类 Token 的计数、占 Prompt 比例与总调用数 |
@@ -84,8 +86,9 @@ plugin_manager action=install_bundle target=/absolute/path/to/dsh-usage-panel
 
 - 侧边栏入口位于 `sidebar.panellist`，`order: 1`，紧挨「插件」入口；主面板注册在 `main` 槽的 `usage-panel` 键上。
 - 点开看板后中栏整页显示；再次点击其它面板即返回原会话。
-- **作用域条**：位于看板顶部并吸顶——页面滚动时保持可见，下方带毛玻璃渐隐。左侧标题旁的徽标显示当前作用域（「近 30 天」「单日视图」「全部历史」）；右侧是 `今日 / 7 天 / 30 天 / 90 天 / 全部` 分段控件（选中态为滑动 pill）、「日期」按钮和刷新按钮。切换任一项，读数条、Token 构成、模型占比、缓存命中趋势、趋势与性能、活跃热力图全部跟随。
-- **任意一天**：点「日期」按钮打开自绘月历——周一开头、可翻上/下月；**有用量的日期带圆点**、今天描边、选中日期填充；可选范围限制在快照窗口（默认最近 365 天）内，窗口外的日期禁用；底部有「回到今天」，Escape 或点击外部关闭。选中某日后整块看板进入单日视图，日期按钮显示 `MM-DD 周X`。
+- **作用域条**：位于看板顶部并吸顶——页面滚动时保持可见，下方带毛玻璃渐隐。左侧标题旁的徽标显示当前作用域（「近 30 天」「单日视图」「全部历史」「区间 10-01 – 10-31」）；右侧是 `今日 / 7 天 / 30 天 / 90 天 / 全部` 分段控件（选中态为滑动 pill）、「日期 / 范围」按钮和刷新按钮。切换任一项，读数条、Token 构成、模型占比、缓存命中趋势、趋势与性能、活跃热力图全部跟随。
+- **任意一天**：在「日期 / 范围」弹层切到「单日」——周一开头、可翻上/下月；**有用量的日期带圆点**、今天描边、选中日期填充；可选范围限制在快照窗口（默认最近 365 天）内，窗口外的日期禁用；底部有「回到今天」，Escape 或点击外部关闭。选中某日后整块看板进入单日视图，日期按钮显示 `MM-DD 周X`。
+- **自定义区间**：日期按钮默认显示「日期 / 范围」；固定区间或全部作用域下打开弹层默认进入「范围」（可一键切回「单日」），先点开始、再点结束——第二次点击立即应用并**保留弹层显示完整区间**（触屏没有悬停预览，也能在提交前确认），点击外部或 Escape 关闭。跨月可翻月后继续选；鼠标悬停实时预览待选区间（起点 / 终点实心、区间内浅色底），倒着选会自动交换起止；起止选到同一天会自动切回单日视图并保留 24 小时明细。应用后日期按钮与标题徽标显示 `10-01 – 10-31`，再次打开自定义区间时默认回到「范围」页签并回填该区间。读屏会播报按钮当前区间与徽标状态，Escape 关闭时焦点回到日期按钮。可选日期同样限制在快照窗口内。
 - **热力图**：近一年方格铺满整行，格子尺寸随卡片宽度自适应（宽屏约 10px，窄屏自动减少周数并保持可点按）；悬停任意方格查看当天 Token 与调用次数；点击任意方格（包括区间外压暗的格子）把整块看板切到该日；单日视图里选中格有描边。
 - **趋势与性能**：使用趋势与提供商性能合并为一张双轴组合图——共享 x 轴（区间 / 全部按本地日，单日按小时），左轴为**按模型堆叠的 Token 柱状**，右轴为提供商性能折线；`速度` / `首 Token` 标签切换，区间 / 全部为按天中位数、单日为按小时中位数。堆叠色板按模型在全历史 Token 中的排名固定，因此同一模型在不同作用域颜色一致；当前作用域最多 6 个模型着色，更多模型合并为「其他 N 个模型」。悬浮时一个 tooltip 同时给出该日 / 该小时的 Token、调用次数、缓存命中、速度、**按模型拆分**与各 provider 数值；图例分两行并带组标签：第一行「柱 · 模型 Token」列出模型色块与 `其他`，第二行「线 · 服务商中位数」列出 provider 线段标记、名称与样本数（区间模式为区间汇总，同名 provider 用「账号 / 官方」等后缀区分），右侧提示「悬浮查看当天」/「悬浮查看各 provider」；方向键逐日 / 逐小时浏览。性能折线使用单调三次插值，采样间隔不均（缺天）时也不会回折或过冲。
 - **缓存命中趋势**：标题栏右侧给出当前作用域的加权平均命中率与环比；柱状按时间顺序排列，悬浮任意柱（或聚焦后按左右方向键）查看该日 / 该小时的命中率、缓存读取 / 写入 / 未命中、Prompt 合计、调用数与较均值差。今天只画到当前小时并标注「今日」；没有 Prompt 的时段不画柱，不按 0% 处理。
@@ -111,6 +114,7 @@ plugin_manager action=install_bundle target=/absolute/path/to/dsh-usage-panel
 **时间作用域**（所有卡片与面板共用同一份作用域状态）：
 
 - **区间（7 / 30 / 90 天）**：由快照 `daily[]` 的最近 N 个本地自然日求和；「较前 N 天」取紧邻的等长前一段窗口（窗口不足时显示「—」「暂无对比数据」）；速度与缓存命中率为区间加权口径；「峰值单日」取区间内 Token 最大的一天。
+- **自定义区间**：取快照 `daily[]` 中起止日（含两端）的每日行求和；「较前 N 天」取起点之前等长的上一段窗口（不足时显示「—」「暂无对比数据」）；「峰值单日」取该区间内 Token 最大的一天；组合图与缓存趋势按本地日逐日展示，性能折线复用 `/performance?from=&to=` 区间模式；起止同一天按单日处理，保留 24 小时明细。
 - **单日（今日或任意一天）**：取 `daily[]` 中该日一行（与今日相同的聚合口径）；「较前一日」对比前一天；峰值时段取自该日 `/performance` 的小时用量桶（单日 Token 最多的整点小时）；「趋势与性能」的每小时 Token 柱同样来自小时用量桶，并按该小时的模型拆分（`hours[].models`）堆叠上色，缺失小时按 0 补位。
 - **全部**：直接使用快照 `totals / speed / history`——`history.peak` 是全历史峰值单日，`history.activeDays` 是「活跃日均」的分母，速度与命中率为全历史加权口径。
 - 快照 `daily[]` 由 Host 按本地时区聚合，默认覆盖最近 365 天（`historyDays`）；日历与热力图的可选范围不会超出该窗口。

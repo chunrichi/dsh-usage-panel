@@ -85,11 +85,12 @@ window.__ModuleLoader__.load({
       'range.30': '30 天',
       'range.90': '90 天',
       'range.all': '全部',
-      'scope.anyDay': '任意一天',
+      'scope.anyDay': '日期 / 范围',
+      'scope.calendarA11yCurrent': '打开日期选择器，当前 {value}',
       'scope.today': '今日',
       'scope.groupA11y': '时间范围',
-      'scope.calendarA11y': '打开日期选择器',
-      'scope.calendarTitle': '选择日期',
+      'scope.calendarA11y': '打开日期选择器，可选择单日或日期范围',
+      'scope.calendarTitle': '选择日期或范围',
       'scope.prevMonth': '上一月',
       'scope.nextMonth': '下一月',
       'scope.backToday': '回到今天',
@@ -97,9 +98,18 @@ window.__ModuleLoader__.load({
       'scope.labelRange': '近 {days} 天',
       'scope.labelAll': '全部历史',
       'scope.dayView': '单日视图',
+      'scope.modeA11y': '日期选择方式',
+      'scope.modeDay': '单日',
+      'scope.modeRange': '范围',
+      'scope.rangeHintStart': '先点开始，再点结束',
+      'scope.rangeHintEnd': '再点结束日期',
+      'scope.rangeSpan': '{days} 天',
+      'scope.rangePick': '{from} – {to}',
+      'scope.labelCustom': '区间 {from} – {to}',
       'stat.total': 'Token 总量',
       'stat.rangeTokens': '近 {days} 天 Token',
       'stat.dayTokens': '当日 Token',
+      'stat.customTokens': '区间 Token',
       'stat.speed': '平均输出速度',
       'stat.cache': '缓存命中率',
       'stat.calls': '{calls} 次调用',
@@ -120,6 +130,7 @@ window.__ModuleLoader__.load({
       'cache.hintRange': '每日命中率 · 每柱 100% Prompt 构成 · 近 {days} 天',
       'cache.hintAll': '每日命中率 · 每柱 100% Prompt 构成 · 最近 {days} 天',
       'cache.hintDay': '每小时命中率 · 每柱 100% Prompt 构成 · {date}',
+      'cache.hintCustom': '每日命中率 · 每柱 100% Prompt 构成 · {range}',
       'cache.avg': '平均',
       'cache.deltaRange': '较前 {days} 天',
       'cache.deltaDay': '较前一日',
@@ -144,6 +155,7 @@ window.__ModuleLoader__.load({
       'comp.title': 'Token 构成',
       'comp.hintRange': '本区间 · 近 {days} 天',
       'comp.hintDay': '当日 · {date}',
+      'comp.hintCustom': '本区间 · {range}',
       'comp.hintAll': '全部历史',
       'comp.input': '输入',
       'comp.inputHint': '未命中缓存',
@@ -234,11 +246,12 @@ window.__ModuleLoader__.load({
       'range.30': '30d',
       'range.90': '90d',
       'range.all': 'All',
-      'scope.anyDay': 'Any day',
+      'scope.anyDay': 'Date / range',
+      'scope.calendarA11yCurrent': 'Open the date picker — currently {value}',
       'scope.today': 'Today',
       'scope.groupA11y': 'Time range',
-      'scope.calendarA11y': 'Open the date picker',
-      'scope.calendarTitle': 'Pick a day',
+      'scope.calendarA11y': 'Open the date picker for a day or a range',
+      'scope.calendarTitle': 'Pick a day or a range',
       'scope.prevMonth': 'Previous month',
       'scope.nextMonth': 'Next month',
       'scope.backToday': 'Back to today',
@@ -246,9 +259,18 @@ window.__ModuleLoader__.load({
       'scope.labelRange': 'Last {days}d',
       'scope.labelAll': 'All time',
       'scope.dayView': 'Day view',
+      'scope.modeA11y': 'Date selection mode',
+      'scope.modeDay': 'Day',
+      'scope.modeRange': 'Range',
+      'scope.rangeHintStart': 'Pick a start, then an end',
+      'scope.rangeHintEnd': 'Pick the end date',
+      'scope.rangeSpan': '{days}d',
+      'scope.rangePick': '{from} – {to}',
+      'scope.labelCustom': 'Range {from} – {to}',
       'stat.total': 'Total tokens',
       'stat.rangeTokens': 'Last {days}d tokens',
       'stat.dayTokens': 'Tokens that day',
+      'stat.customTokens': 'Tokens in range',
       'stat.speed': 'Output speed',
       'stat.cache': 'Cache hit rate',
       'stat.calls': '{calls} calls',
@@ -269,6 +291,7 @@ window.__ModuleLoader__.load({
       'cache.hintRange': 'Daily hit rate · 100% prompt makeup per bar · last {days}d',
       'cache.hintAll': 'Daily hit rate · 100% prompt makeup per bar · last {days}d',
       'cache.hintDay': 'Hourly hit rate · 100% prompt makeup per bar · {date}',
+      'cache.hintCustom': 'Daily hit rate · 100% prompt makeup per bar · {range}',
       'cache.avg': 'Avg',
       'cache.deltaRange': 'vs previous {days}d',
       'cache.deltaDay': 'vs previous day',
@@ -293,6 +316,7 @@ window.__ModuleLoader__.load({
       'comp.title': 'Token makeup',
       'comp.hintRange': 'This range · last {days}d',
       'comp.hintDay': 'That day · {date}',
+      'comp.hintCustom': 'This range · {range}',
       'comp.hintAll': 'All history',
       'comp.input': 'Input',
       'comp.inputHint': 'cache miss',
@@ -490,6 +514,31 @@ window.__ModuleLoader__.load({
       return date === null ? 0 : (date.getDay() + 6) % 7
     }
 
+    /** Calendar-day ordinal for one valid `YYYY-MM-DD` key (DST-safe). */
+    function dayOrdinalOf(key) {
+      const date = dayFromKey(key)
+      if (date === null || keyOfDay(date) !== key) return null
+      const utc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+      return Number.isFinite(utc) ? Math.floor(utc / 86_400_000) : null
+    }
+
+    /** Inclusive calendar-day span between two keys (0 when invalid/reversed). */
+    function daySpanOf(from, to) {
+      const start = dayOrdinalOf(from)
+      const end = dayOrdinalOf(to)
+      if (start === null || end === null || end < start) return 0
+      return end - start + 1
+    }
+
+    /** Compact inclusive range text: `10-01 – 10-21` / `Oct 1 – Oct 21`.
+     *  A range crossing a calendar year keeps both years, otherwise
+     *  `12-03 – 01-02` reads like a reversed range. */
+    function rangeBadge(from, to, lang) {
+      if (typeof from !== 'string' || typeof to !== 'string' || from === '' || to === '') return ''
+      if (from.slice(0, 4) !== to.slice(0, 4)) return yearDate(from, lang) + ' – ' + yearDate(to, lang)
+      return shortDate(from, lang) + ' – ' + shortDate(to, lang)
+    }
+
     function shortDate(key, lang) {
       const parts = splitDay(key)
       if (parts === null) return key
@@ -511,6 +560,17 @@ window.__ModuleLoader__.load({
       const date = dayFromKey(key)
       const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
       return `${NAMES[parts.month - 1]} ${parts.day}, ${parts.year}${date === null ? '' : ` (${names[date.getDay()]})`}`
+    }
+
+    /** `2026-11-20` / `Nov 20, 2026` — full date without the weekday. */
+    function yearDate(key, lang) {
+      const parts = splitDay(key)
+      if (parts === null) return key
+      if (lang === 'zh') {
+        return parts.year + '-' + String(parts.month).padStart(2, '0') + '-' + String(parts.day).padStart(2, '0')
+      }
+      const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+      return NAMES[parts.month - 1] + ' ' + parts.day + ', ' + parts.year
     }
 
     /** Short weekday label (`周三` / `Wed`). */
@@ -547,6 +607,9 @@ window.__ModuleLoader__.load({
     function scopeLabelOf(scope, snapshot, lang) {
       const T = lang === 'zh' ? ZH : EN
       if (scope.kind === 'day') return dayBadge(scope.date, lang)
+      if (scope.kind === 'custom') {
+        return fill(T['scope.labelCustom'], { from: shortDate(scope.from, lang), to: shortDate(scope.to, lang) })
+      }
       if (scope.days === 0) return T['scope.labelAll']
       const available = snapshot !== null && snapshot.daily.length > 0 ? Math.min(scope.days, snapshot.daily.length) : scope.days
       return fill(T['scope.labelRange'], { days: available })
@@ -1337,7 +1400,7 @@ window.__ModuleLoader__.load({
 .up-date-btn:active{transform:scale(.97)}
 .up-date-btn.is-active{background:color-mix(in srgb,var(--up-accent) 12%,transparent);border-color:color-mix(in srgb,var(--up-accent) 42%,transparent);color:var(--up-accent)}
 .up-date-btn svg{width:13px;height:13px;display:block;flex:none}
-.up-cal{position:absolute;right:0;top:calc(100% + 10px);z-index:50;box-sizing:border-box;width:280px;padding:12px 12px 10px;border-radius:14px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-overlay);box-shadow:0 24px 60px -24px rgba(3,20,42,.5),0 2px 8px rgba(3,20,42,.08);animation:up-cal-in .22s var(--up-ease) both;transform-origin:top right;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain}
+.up-cal{position:absolute;right:0;top:calc(100% + 10px);z-index:50;box-sizing:border-box;width:280px;padding:12px 12px 10px;border-radius:14px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);box-shadow:0 24px 60px -24px rgba(3,20,42,.5),0 2px 8px rgba(3,20,42,.08);animation:up-cal-in .22s var(--up-ease) both;transform-origin:top right;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain}
 @keyframes up-cal-in{from{opacity:0;transform:translate3d(0,-6px,0) scale(.98)}to{opacity:1;transform:none}}
 .up-cal-head{display:flex;align-items:center;gap:6px;padding:1px 1px 8px}
 .up-cal-month{font-size:12.5px;font-weight:600;letter-spacing:.01em}
@@ -1361,6 +1424,19 @@ window.__ModuleLoader__.load({
 .up-cal-foot .up-refresh{height:26px;padding:0 9px;font-size:11.5px;gap:5px}
 .up-cal-hint{margin-left:auto;display:inline-flex;align-items:center;gap:5px;color:var(--dsw-alias-label-secondary);font-size:10.5px}
 .up-cal-hint i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.5;display:inline-block}
+.up-cal-modes{display:inline-flex;gap:2px;padding:2px;margin:0 0 8px;border-radius:8px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1)}
+.up-cal-mode{appearance:none;border:0;background:transparent;color:var(--dsw-alias-label-secondary);height:22px;padding:0 10px;border-radius:6px;font:inherit;font-size:11px;line-height:1;cursor:pointer;transition:background-color .13s ease,color .13s ease}
+.up-cal-mode:hover{color:var(--dsw-alias-label-primary)}
+.up-cal-mode.is-active{background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);font-weight:500;box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l2)}
+.up-cal-day.is-range-start,.up-cal-day.is-range-end{background:var(--up-accent);color:#fff;font-weight:600;box-shadow:none}
+.up-cal-day.is-in-range{background:color-mix(in srgb,var(--up-accent) 16%,transparent);border-radius:4px}
+.up-cal-day.is-preview{background:color-mix(in srgb,var(--up-accent) 9%,transparent);border-radius:4px}
+.up-cal-day.is-in-range:hover:not(:disabled){background:color-mix(in srgb,var(--up-accent) 24%,transparent)}
+.up-cal-day.is-range-start:hover:not(:disabled),.up-cal-day.is-range-end:hover:not(:disabled){background:var(--up-accent);color:#fff}
+.up-cal-day.is-range-start.has-data:after,.up-cal-day.is-range-end.has-data:after{opacity:.9}
+.up-cal-range{margin-top:9px;padding-top:9px;border-top:1px solid var(--dsw-alias-border-l1);display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;min-height:28px;color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:1.45;font-variant-numeric:tabular-nums}
+.up-cal-range b{color:var(--dsw-alias-label-primary);font-weight:500}
+.up-cal-range .up-cal-hint{margin-left:auto;white-space:nowrap}
 .up-stat-tag{margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:10.5px;font-weight:400;letter-spacing:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 .up-stat-tag b{color:var(--dsw-alias-label-primary);font-weight:500}
 .up-delta-big{display:inline-flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -1529,6 +1605,9 @@ window.__ModuleLoader__.load({
   .up-empty-hint,.up-error-hint{font-size:11.5px}
   .up-cal{left:0;right:auto;top:calc(100% + 8px);width:min(320px,calc(100vw - 24px));padding:14px 14px 12px;border-radius:16px;transform-origin:top left;max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow:auto;overscroll-behavior:contain}
   .up-cal-month{font-size:13px}
+  .up-cal-modes{margin-bottom:10px}
+  .up-cal-mode{height:26px;padding:0 12px;font-size:12px}
+  .up-cal-range{min-height:32px;font-size:11px}
   .up-cal-nav button{width:32px;height:32px}
   .up-cal-day{height:38px;font-size:13px;border-radius:9px}
   .up-cal-week span{line-height:24px;font-size:10.5px}
@@ -1550,6 +1629,11 @@ window.__ModuleLoader__.load({
   .up-date-btn.is-active:hover{background:color-mix(in srgb,var(--up-accent) 12%,transparent);border-color:color-mix(in srgb,var(--up-accent) 42%,transparent);color:var(--up-accent)}
   .up-cal-day:hover:not(:disabled){background:transparent}
   .up-cal-day.is-selected:hover{background:var(--up-accent);color:#fff}
+  .up-cal-day.is-in-range:hover{background:color-mix(in srgb,var(--up-accent) 16%,transparent)}
+  .up-cal-day.is-range-start:hover,.up-cal-day.is-range-end:hover{background:var(--up-accent);color:#fff}
+  .up-cal-mode:hover{color:var(--dsw-alias-label-secondary)}
+  .up-cal-mode.is-active:hover{color:var(--dsw-alias-label-primary)}
+  .up-cal-mode,.up-cal-day{touch-action:manipulation}
   .up-cal-nav button:hover:not(:disabled){background:transparent;color:var(--dsw-alias-label-secondary)}
   .up-chart-hit{cursor:default}
   .up-root button,.up-heat-cell{-webkit-tap-highlight-color:transparent}
@@ -1557,6 +1641,8 @@ window.__ModuleLoader__.load({
 }
 [data-ds-dark-theme] .up-cal-day.is-selected{color:#04213d}
 [data-ds-dark-theme] .up-cal-day.is-selected:hover{color:#04213d}
+[data-ds-dark-theme] .up-cal-day.is-range-start,[data-ds-dark-theme] .up-cal-day.is-range-end{color:#04213d}
+[data-ds-dark-theme] .up-cal-day.is-range-start:hover,[data-ds-dark-theme] .up-cal-day.is-range-end:hover{color:#04213d}
 `
 
     // ------------------------------------------------------------- primitives
@@ -1720,13 +1806,22 @@ window.__ModuleLoader__.load({
     // --------------------------------------------------------- date picker
 
     /**
-     * Self-drawn month calendar anchored under the date button. Days outside
-     * the snapshot window are disabled; days with usage carry a dot, so the
-     * picker doubles as a quick activity scan. Escape / outside click closes.
+     * Self-drawn month calendar anchored under the date button. `day` mode
+     * picks one date; `range` mode picks a start then an end (the second
+     * click applies). Days outside the snapshot window are disabled; days
+     * with usage carry a dot, so the picker doubles as a quick activity
+     * scan. Escape / outside click closes.
      */
     function CalendarPopover(props) {
-      const { month, onChangeMonth, value, today, min, max, dataDays, lang, T, onPick, onToday, onClose } = props
+      const {
+        month, onChangeMonth, value, today, min, max, dataDays, lang, T,
+        initialMode, rangeFrom, rangeTo, onPick, onPickRange, onToday, onEscape, onClose,
+      } = props
       const panelRef = useRef(null)
+      const [mode, setMode] = useState(initialMode === 'range' ? 'range' : 'day')
+      const [rangeStart, setRangeStart] = useState(initialMode === 'range' ? (rangeFrom || '') : '')
+      const [rangeEnd, setRangeEnd] = useState(initialMode === 'range' ? (rangeTo || '') : '')
+      const [hoverKey, setHoverKey] = useState('')
 
       useEffect(() => {
         const onPointerDown = (event) => {
@@ -1737,7 +1832,8 @@ window.__ModuleLoader__.load({
         const onKey = (event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
-            onClose()
+            if (typeof onEscape === 'function') onEscape()
+            else onClose()
           }
         }
         document.addEventListener('pointerdown', onPointerDown, true)
@@ -1746,7 +1842,63 @@ window.__ModuleLoader__.load({
           document.removeEventListener('pointerdown', onPointerDown, true)
           document.removeEventListener('keydown', onKey, true)
         }
-      }, [onClose])
+      }, [onClose, onEscape])
+
+      const chooseMode = (next) => {
+        if (next === mode) return
+        setMode(next)
+        setHoverKey('')
+        if (next === 'range') {
+          setRangeStart(rangeFrom || '')
+          setRangeEnd(rangeTo || '')
+        } else {
+          setRangeStart('')
+          setRangeEnd('')
+        }
+      }
+
+      // A complete range wins; otherwise hovering after a start previews the
+      // tentative end, including a reverse hover before the start.
+      const previewFrom = rangeStart === ''
+        ? ''
+        : (rangeEnd !== '' ? rangeStart : (hoverKey !== '' && hoverKey < rangeStart ? hoverKey : rangeStart))
+      const previewTo = rangeStart === ''
+        ? ''
+        : (rangeEnd !== '' ? rangeEnd : (hoverKey !== '' && hoverKey > rangeStart ? hoverKey : rangeStart))
+      const span = rangeEnd === '' ? 0 : daySpanOf(rangeStart, rangeEnd)
+
+      const pickRange = (key) => {
+        if (rangeStart === '' || rangeEnd !== '') {
+          setRangeStart(key)
+          setRangeEnd('')
+          setHoverKey('')
+          return
+        }
+        const from = key < rangeStart ? key : rangeStart
+        const to = key < rangeStart ? rangeStart : key
+        setRangeStart(from)
+        setRangeEnd(to)
+        onPickRange(from, to)
+      }
+
+      const onDayClick = (key) => {
+        if (mode === 'range') pickRange(key)
+        else onPick(key)
+      }
+
+      const rangeText = rangeStart === ''
+        ? T['scope.rangeHintStart']
+        : rangeEnd !== ''
+          ? rangeBadge(rangeStart, rangeEnd, lang) + ' · ' + fill(T['scope.rangeSpan'], { days: span })
+          : shortDate(rangeStart, lang) + ' · ' + T['scope.rangeHintEnd']
+
+      const modeButton = (id, label) => h('button', {
+        type: 'button',
+        className: 'up-cal-mode' + (mode === id ? ' is-active' : ''),
+        'aria-pressed': mode === id,
+        'data-mode': id,
+        onClick: () => chooseMode(id),
+      }, label)
 
       const months = useMemo(() => {
         const cell = (date, outside) => ({ key: keyOfDay(date), outside })
@@ -1791,6 +1943,10 @@ window.__ModuleLoader__.load({
         'aria-label': T['scope.calendarTitle'],
         'data-action': 'calendar',
       },
+        h('div', { className: 'up-cal-modes', role: 'group', 'aria-label': T['scope.modeA11y'] },
+          modeButton('day', T['scope.modeDay']),
+          modeButton('range', T['scope.modeRange']),
+        ),
         h('div', { className: 'up-cal-head' },
           h('span', { className: 'up-cal-month' }, monthLabel(month.y, month.m, lang)),
           h('span', { className: 'up-cal-nav' },
@@ -1803,29 +1959,51 @@ window.__ModuleLoader__.load({
           months.map((cell) => {
             const disabled = cell.key < min || cell.key > max
             const tokens = dataDays.get(cell.key) || 0
-            const classes = `up-cal-day${cell.outside ? ' is-outside' : ''}${cell.key === value ? ' is-selected' : ''}${cell.key === today ? ' is-today' : ''}${tokens > 0 ? ' has-data' : ''}`
+            const isStart = mode === 'range' && previewFrom !== '' && cell.key === previewFrom
+            const isEnd = mode === 'range' && previewTo !== '' && cell.key === previewTo && previewTo !== previewFrom
+            const inBand = mode === 'range' && previewFrom !== '' && cell.key > previewFrom && cell.key < previewTo
+            const isPreview = inBand && rangeEnd === '' && rangeStart !== '' && hoverKey !== ''
+            const label = `${fullDate(cell.key, lang)} · ${fmtTokens(tokens, lang)} ${T['unit.tokens']}`
+            const classes = 'up-cal-day'
+              + (cell.outside ? ' is-outside' : '')
+              + (mode === 'day' && cell.key === value ? ' is-selected' : '')
+              + (isStart ? ' is-range-start' : '')
+              + (isEnd ? ' is-range-end' : '')
+              + (inBand ? (isPreview ? ' is-preview' : ' is-in-range') : '')
+              + (cell.key === today ? ' is-today' : '')
+              + (tokens > 0 ? ' has-data' : '')
+            const awaitingEnd = mode === 'range' && rangeStart !== '' && rangeEnd === ''
             return h('button', {
               key: cell.key,
               type: 'button',
               className: classes,
               disabled,
               'data-day': cell.key,
-              'aria-pressed': cell.key === value,
-              title: `${fullDate(cell.key, lang)} · ${fmtTokens(tokens, lang)} ${T['unit.tokens']}`,
-              onClick: () => onPick(cell.key),
+              'aria-label': label,
+              'aria-pressed': mode === 'day' ? cell.key === value : isStart || isEnd,
+              title: label,
+              onClick: () => onDayClick(cell.key),
+              onMouseEnter: awaitingEnd ? () => setHoverKey(cell.key) : undefined,
+              onMouseLeave: mode === 'range' ? () => setHoverKey('') : undefined,
+              onFocus: awaitingEnd ? () => setHoverKey(cell.key) : undefined,
             }, String(Number(cell.key.slice(8, 10))))
           }),
         ),
-        h('div', { className: 'up-cal-foot' },
-          h('button', {
-            type: 'button',
-            className: 'up-refresh',
-            'data-action': 'back-today',
-            disabled: today === '' || (min !== '' && today < min),
-            onClick: onToday,
-          }, T['scope.backToday']),
-          h('span', { className: 'up-cal-hint' }, h('i', { 'aria-hidden': true }), T['scope.legendData']),
-        ),
+        mode === 'range'
+          ? h('div', { className: 'up-cal-range' },
+            h('span', { 'aria-live': 'polite' }, rangeText),
+            h('span', { className: 'up-cal-hint' }, h('i', { 'aria-hidden': true }), T['scope.legendData']),
+          )
+          : h('div', { className: 'up-cal-foot' },
+            h('button', {
+              type: 'button',
+              className: 'up-refresh',
+              'data-action': 'back-today',
+              disabled: today === '' || (min !== '' && today < min),
+              onClick: onToday,
+            }, T['scope.backToday']),
+            h('span', { className: 'up-cal-hint' }, h('i', { 'aria-hidden': true }), T['scope.legendData']),
+          ),
       )
     }
 
@@ -3199,21 +3377,22 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(() => snapshotCache === null)
       const [syncing, setSyncing] = useState(false)
       const [failed, setFailed] = useState(false)
-      const [scope, setScope] = useState(() => ({ kind: activeScope.kind, days: activeScope.days, date: activeScope.date }))
+      const [scope, setScope] = useState(() => ({ kind: activeScope.kind, days: activeScope.days, date: activeScope.date, from: activeScope.from, to: activeScope.to }))
       const [calOpen, setCalOpen] = useState(false)
       const [calMonth, setCalMonth] = useState(() => {
-        const seed = activeScope.kind === 'day' ? activeScope.date : ''
+        const seed = activeScope.kind === 'day' ? activeScope.date : (activeScope.kind === 'custom' ? activeScope.from : '')
         const date = dayFromKey(seed)
         const now = date === null ? new Date() : date
         return { y: now.getFullYear(), m: now.getMonth() + 1 }
       })
       const [hidden, setHidden] = useState(false)
       const [perfState, setPerfState] = useState({ key: '', mode: '', loading: false, data: null })
+      const dateButtonRef = useRef(null)
 
       // The chosen scope is module state too, so remounting the panel (or
       // switching to a conversation and back) keeps the last time window.
       useEffect(() => {
-        activeScope = { kind: scope.kind, days: scope.days, date: scope.date }
+        activeScope = { kind: scope.kind, days: scope.days, date: scope.date, from: scope.from, to: scope.to }
       }, [scope])
 
       const refresh = useCallback((force) => {
@@ -3268,18 +3447,43 @@ window.__ModuleLoader__.load({
       const windowFrom = snapshot === null ? '' : snapshot.window.from
       const dailyRows = snapshot === null ? [] : snapshot.daily
       const isDay = scope.kind === 'day'
+      const isCustom = scope.kind === 'custom'
+      const isAll = scope.kind === 'range' && scope.days === 0
       const activeDay = isDay ? scope.date : ''
 
       // ------------------------------------------------------------ scope change
+      const focusDateButton = useCallback(() => {
+        window.requestAnimationFrame(() => {
+          const node = dateButtonRef.current
+          if (node !== null && typeof node.focus === 'function') node.focus()
+        })
+      }, [])
+      const closeCalendar = useCallback(() => setCalOpen(false), [])
+      const dismissCalendar = useCallback(() => {
+        setCalOpen(false)
+        focusDateButton()
+      }, [focusDateButton])
+      // Direct switches (heatmap, scope bar) leave focus where the user is;
+      // the calendar's own picks close the popover and hand focus back to
+      // the date button so the next Tab step is predictable.
       const selectDay = useCallback((date) => {
         if (typeof date !== 'string' || date === '') return
         setScope({ kind: 'day', date })
         setCalOpen(false)
       }, [])
+      const selectDayFromCalendar = useCallback((date) => {
+        if (typeof date !== 'string' || date === '') return
+        setScope({ kind: 'day', date })
+        dismissCalendar()
+      }, [dismissCalendar])
       const selectToday = useCallback(() => {
         if (todayKey !== '') setScope({ kind: 'day', date: todayKey })
         setCalOpen(false)
       }, [todayKey])
+      const selectTodayFromCalendar = useCallback(() => {
+        if (todayKey !== '') setScope({ kind: 'day', date: todayKey })
+        dismissCalendar()
+      }, [todayKey, dismissCalendar])
       const selectSegment = useCallback((id) => {
         setCalOpen(false)
         if (id === 'today') {
@@ -3288,15 +3492,53 @@ window.__ModuleLoader__.load({
         }
         setScope({ kind: 'range', days: Number(id) })
       }, [todayKey])
+      // A custom range is clamped to the snapshot window so the picker and
+      // the calendar can never describe days this Host did not scan.
+      const selectRange = useCallback((from, to) => {
+        if (typeof from !== 'string' || typeof to !== 'string' || from === '' || to === '') return
+        let start = from <= to ? from : to
+        let end = from <= to ? to : from
+        if (windowFrom !== '' && start < windowFrom) start = windowFrom
+        if (todayKey !== '' && end > todayKey) end = todayKey
+        if (start === '' || end === '' || start > end) return
+        if (start === end) {
+          // One picked day is a day view: keep the 24-hour detail and the
+          // day-specific copy instead of a one-row range.
+          setScope({ kind: 'day', date: start })
+          dismissCalendar()
+          return
+        }
+        setScope({ kind: 'custom', from: start, to: end })
+        // Leave the picker open: touch has no hover preview, so the second
+        // tap must still show the complete band (Escape / outside closes).
+      }, [windowFrom, todayKey, dismissCalendar])
 
       // ------------------------------------------------------------ daily series
       const rangeRows = useMemo(() => {
-        if (scope.kind !== 'range' || snapshot === null) return []
+        if (snapshot === null || scope.kind === 'day') return []
+        if (scope.kind === 'custom') {
+          const from = typeof scope.from === 'string' ? scope.from : ''
+          const to = typeof scope.to === 'string' ? scope.to : ''
+          if (from === '' || to === '') return []
+          return dailyRows.filter((row) => row.d >= from && row.d <= to)
+        }
         return scope.days === 0 ? dailyRows : dailyRows.slice(-scope.days)
       }, [scope, snapshot, dailyRows])
 
-      const highlightFrom = rangeRows.length > 0 && scope.kind === 'range' && scope.days !== 0 ? rangeRows[0].d : ''
-      const highlightTo = rangeRows.length > 0 && scope.kind === 'range' && scope.days !== 0 ? rangeRows[rangeRows.length - 1].d : ''
+      const rangeFrom = isCustom
+        ? scope.from
+        : (rangeRows.length > 0 && !isAll ? rangeRows[0].d : '')
+      const rangeTo = isCustom
+        ? scope.to
+        : (rangeRows.length > 0 && !isAll ? rangeRows[rangeRows.length - 1].d : '')
+      const rangeSpan = isCustom ? daySpanOf(scope.from, scope.to) : rangeRows.length
+      const rangeLabel = isCustom ? rangeBadge(scope.from, scope.to, lang) : ''
+      // Only a custom range is seeded back into the picker. A fixed window
+      // opens the range tab empty, so the two-step hint is unambiguous.
+      const calRangeFrom = isCustom ? scope.from : ''
+      const calRangeTo = isCustom ? scope.to : ''
+      const highlightFrom = rangeFrom
+      const highlightTo = rangeTo
 
       // ------------------------------------------------------------ perf request
       const perfRequest = useMemo(() => {
@@ -3304,6 +3546,14 @@ window.__ModuleLoader__.load({
         if (scope.kind === 'day') {
           if (scope.date === todayKey) return { key: `today:${todayKey}`, mode: 'today', params: null, includesToday: true }
           return { key: `day:${scope.date}`, mode: 'day', params: { date: scope.date }, includesToday: false }
+        }
+        // A custom range is requested exactly as picked, even when the days
+        // in between carry no usage: /performance answers with the days it saw.
+        if (scope.kind === 'custom') {
+          const from = typeof scope.from === 'string' ? scope.from : ''
+          const to = typeof scope.to === 'string' ? scope.to : ''
+          if (from === '' || to === '') return null
+          return { key: `range:${from}:${to}`, mode: 'range', params: { from, to }, includesToday: to === todayKey }
         }
         const rows = rangeRows.length > 0 ? rangeRows : dailyRows
         if (rows.length === 0) return null
@@ -3381,7 +3631,7 @@ window.__ModuleLoader__.load({
             peakHour: null,
           }
         }
-        if (scope.days === 0) {
+        if (scope.kind === 'range' && scope.days === 0) {
           return {
             usage: usageOfSnapshot(snapshot),
             models: snapshot.models.map((row) => ({ model: row.model, providers: row.providers, tokens: row.tokens, calls: row.calls })),
@@ -3393,8 +3643,11 @@ window.__ModuleLoader__.load({
         }
         const rows = rangeRows
         const usage = usageOfDayRows(rows)
-        const previous = rows.length > 0 && dailyRows.length >= rows.length * 2
-          ? usageOfDayRows(dailyRows.slice(-rows.length * 2, -rows.length))
+        // The previous period is the equally long window immediately before
+        // the selected start, for a trailing window and a custom range alike.
+        const fromIndex = rows.length > 0 ? dailyRows.findIndex((row) => row.d === rows[0].d) : -1
+        const previous = fromIndex >= rows.length
+          ? usageOfDayRows(dailyRows.slice(fromIndex - rows.length, fromIndex))
           : null
         let peakDay = null
         for (const row of rows) {
@@ -3492,25 +3745,34 @@ window.__ModuleLoader__.load({
           if (previous.prompt <= 0 || previous.calls < CACHE_LOW_SAMPLE) return null
           return { pp: usage.cacheHitRate - previous.cacheHitRate, label: T['cache.deltaDay'] }
         }
-        if (scope.days === 0) return null
+        if (isAll) return null
         const days = rangeRows.length
-        if (days === 0 || dailyRows.length < days * 2) return null
-        const previous = usageOfDayRows(dailyRows.slice(-days * 2, -days))
+        const fromIndex = days > 0 ? dailyRows.findIndex((row) => row.d === rangeRows[0].d) : -1
+        if (days === 0 || fromIndex < days) return null
+        const previous = usageOfDayRows(dailyRows.slice(fromIndex - days, fromIndex))
         if (previous.prompt <= 0 || previous.calls < CACHE_LOW_SAMPLE) return null
         return { pp: usage.cacheHitRate - previous.cacheHitRate, label: fill(T['cache.deltaRange'], { days }) }
-      }, [snapshot, isDay, activeDay, dailyRows, rangeRows, scope.days, usage, T])
+      }, [snapshot, isDay, isAll, activeDay, dailyRows, rangeRows, usage, T])
       const empty = snapshot !== null && !hasAnyUsage(snapshot)
       const scopeEmpty = snapshot !== null && !empty && usage.calls === 0
       const scopeBadge = snapshot === null ? '' : isDay ? T['scope.dayView'] : scopeLabelOf(scope, snapshot, lang)
 
       // ------------------------------------------------------------ header parts
-      const segmentId = isDay ? (scope.date === todayKey ? 'today' : '') : scope.days
+      const segmentId = isDay ? (scope.date === todayKey ? 'today' : '') : (isCustom ? '' : scope.days)
       const segmentPillIndex = SCOPE_SEGMENTS.findIndex((item) => item.id === segmentId)
       const segmentOptions = SCOPE_SEGMENTS.map((item) => ({
         id: item.id,
         label: item.id === 'today' ? T['scope.today'] : T[`range.${item.id === 0 ? 'all' : item.id}`],
       }))
-      const dateLabel = isDay ? dayBadge(activeDay, lang) : T['scope.anyDay']
+      const dateLabel = isDay ? dayBadge(activeDay, lang) : (isCustom ? rangeLabel : T['scope.anyDay'])
+      // The visible label is the accessible name's value: on a populated
+      // scope the button must announce the range, not only "open picker".
+      const dateA11y = isDay || isCustom
+        ? fill(T['scope.calendarA11yCurrent'], { value: dateLabel })
+        : T['scope.calendarA11y']
+      const dateTitle = isCustom
+        ? fullDate(scope.from, lang) + ' – ' + fullDate(scope.to, lang)
+        : T['scope.calendarTitle']
 
       const openCalendar = () => {
         if (calOpen) {
@@ -3518,7 +3780,7 @@ window.__ModuleLoader__.load({
           return
         }
         if (snapshot === null) return
-        const anchor = isDay ? activeDay : todayKey
+        const anchor = isCustom ? scope.from : (isDay ? activeDay : todayKey)
         const date = dayFromKey(anchor)
         const now = date === null ? new Date() : date
         setCalMonth({ y: now.getFullYear(), m: now.getMonth() + 1 })
@@ -3530,7 +3792,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'up-title-row' },
             h('span', { className: 'up-live', 'aria-hidden': true }),
             h('h1', { className: 'up-title' }, T['panel.title']),
-            scopeBadge === '' ? null : h('span', { className: 'up-scope-badge' }, scopeBadge),
+            scopeBadge === '' ? null : h('span', { className: 'up-scope-badge', role: 'status' }, scopeBadge),
           ),
           h('p', { className: 'up-sub' },
             snapshot === null
@@ -3554,12 +3816,13 @@ window.__ModuleLoader__.load({
           h('div', { className: 'up-date-wrap' },
             h('button', {
               type: 'button',
-              className: `up-date-btn${isDay ? ' is-active' : ''}`,
+              className: `up-date-btn${isDay || isCustom ? ' is-active' : ''}`,
               'data-action': 'pick-date',
               'aria-haspopup': 'dialog',
               'aria-expanded': calOpen ? 'true' : 'false',
-              'aria-label': T['scope.calendarA11y'],
-              title: T['scope.calendarTitle'],
+              'aria-label': dateA11y,
+              title: dateTitle,
+              ref: dateButtonRef,
               onClick: openCalendar,
             },
             h('svg', { viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true },
@@ -3579,9 +3842,14 @@ window.__ModuleLoader__.load({
                 dataDays,
                 lang,
                 T,
-                onPick: selectDay,
-                onToday: selectToday,
-                onClose: () => setCalOpen(false),
+                initialMode: isDay ? 'day' : 'range',
+                rangeFrom: calRangeFrom,
+                rangeTo: calRangeTo,
+                onPick: selectDayFromCalendar,
+                onPickRange: selectRange,
+                onToday: selectTodayFromCalendar,
+                onEscape: dismissCalendar,
+                onClose: closeCalendar,
               })
               : null,
           ),
@@ -3601,21 +3869,23 @@ window.__ModuleLoader__.load({
       )
 
       // ------------------------------------------------------------- stat cards
-      const rangeDays = rangeRows.length || (snapshot === null ? scope.days : Math.min(scope.days, dailyRows.length))
+      const rangeDays = isCustom ? rangeSpan : (rangeRows.length || (snapshot === null ? scope.days : Math.min(scope.days, dailyRows.length)))
       const heroLabel = isDay
         ? T['stat.dayTokens']
-        : scope.days === 0
+        : isAll
           ? T['stat.total']
-          : fill(T['stat.rangeTokens'], { days: rangeDays })
+          : isCustom
+            ? T['stat.customTokens']
+            : fill(T['stat.rangeTokens'], { days: rangeDays })
       const heroMeta = h('div', { className: 'up-hero-meta' },
         h('span', null, fill(T['stat.calls'], { calls: fmtInt(totalCalls) })),
         h('span', { className: 'up-dot' }),
         h('span', null, fill(T['stat.avg'], { avg: fmtTokens(totalCalls > 0 ? totalTokens / totalCalls : 0, lang) })),
       )
-      const heroTag = isDay ? dayBadge(activeDay, lang) : ''
+      const heroTag = isDay ? dayBadge(activeDay, lang) : (isCustom ? rangeLabel : '')
 
       let deltaCard = null
-      if (isDay || scope.days !== 0) {
+      if (isDay || !isAll) {
         const deltaLabel = isDay ? T['stat.vsPrevDay'] : fill(T['stat.vsPrevDays'], { days: rangeDays })
         const previousText = scopeInfo.prevTokens === null
           ? T['stat.noPrev']
@@ -3721,12 +3991,14 @@ window.__ModuleLoader__.load({
       // ------------------------------------------------------------- panels
       const compHint = isDay
         ? fill(T['comp.hintDay'], { date: shortDate(activeDay, lang) })
-        : scope.days === 0
+        : isAll
           ? T['comp.hintAll']
-          : fill(T['comp.hintRange'], { days: rangeDays })
+          : isCustom
+            ? fill(T['comp.hintCustom'], { range: rangeLabel })
+            : fill(T['comp.hintRange'], { days: rangeDays })
       const modelsHint = isDay
         ? T['models.hintDay']
-        : scope.days === 0
+        : isAll
           ? T['models.hint']
           : T['models.hintRange']
 
@@ -3744,7 +4016,7 @@ window.__ModuleLoader__.load({
           peakHour === null ? null : h(React.Fragment, null, ' · ', fill(T['trend.hourPeak'], { hour: `${String(peakHour.h).padStart(2, '0')}:00` })),
         )
         : h(React.Fragment, null,
-          fill(scope.days === 0 ? T['trend.windowTokens'] : T['trend.rangeTokens'], { days: rangeRows.length, tokens: fmtTokens(rangeSummary.tokens, lang) }),
+          fill(isAll ? T['trend.windowTokens'] : T['trend.rangeTokens'], { days: rangeRows.length, tokens: fmtTokens(rangeSummary.tokens, lang) }),
           ' · ',
           fill(T['trend.calls'], { calls: fmtInt(rangeSummary.calls) }),
           ' · ',
@@ -3752,7 +4024,7 @@ window.__ModuleLoader__.load({
         )
       const comboHint = isDay
         ? fill(T['combo.hintDay'], { date: dayBadge(activeDay, lang) })
-        : scope.days === 0
+        : isAll
           ? fill(T['combo.hintAll'], { days: rangeRows.length })
           : T['combo.hintRange']
       const hourlyRows = isDay && usablePerf !== null ? usablePerf.hours : []
@@ -3785,9 +4057,11 @@ window.__ModuleLoader__.load({
       // ------------------------------------------------------- cache trend panel
       const cacheHint = isDay
         ? fill(T['cache.hintDay'], { date: dayBadge(activeDay, lang) })
-        : scope.days === 0
+        : isAll
           ? fill(T['cache.hintAll'], { days: rangeRows.length })
-          : fill(T['cache.hintRange'], { days: rangeRows.length })
+          : isCustom
+            ? fill(T['cache.hintCustom'], { range: rangeLabel })
+            : fill(T['cache.hintRange'], { days: rangeRows.length })
       const cacheLastVisible = isDay
         ? (scope.date === todayKey ? new Date().getHours() : 23)
         : Math.max(0, rangeRows.length - 1)
